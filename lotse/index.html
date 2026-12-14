@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lotse Support-KI</title>
+<meta name="claude:search" content="Klickbarer Prototyp einer Support-KI, die E-Mails, Jira-Tickets und Confluence-Doku verbindet. Eingehende Mails werden nach Kunde und Regeln eingeordnet, bestätigt und als Ticket mit Lösungsvorschlag aus der Doku angelegt; beim Schließen ist eine Bewertung Pflicht, aus der die KI lernt. Dazu ein Doku-Check auf Vollständigkeit und die Wahl des KI-Modells pro Aufgabe. Ähnlich einem Helpdesk- oder Service-Desk-Werkzeug.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--pn:light-dark(#fff,#1f2428);--ink:light-dark(#0d0f11,#eef1f3);--mut:light-dark(#4d5660,#9ba5ae);--ln:light-dark(#c3cad0,#323940);--soft:light-dark(#eef1f3,#272d32);--red:#e8251a;--redt:light-dark(#c01d13,#ff6a5f);--amb:light-dark(#8a5200,#f0b44c);--top:#0d0f11}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h2{font-size:22px}h3{font-size:17px}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+header{background:var(--top);color:#fff}
+header .in{max-width:1240px;margin:auto;padding-block:22px 0;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline}
+header h1{font-size:clamp(32px,5vw,46px);font-weight:700}
+header p{margin:0;color:#b9c2ca;font-size:16px}
+nav{max-width:1240px;margin:auto;display:flex;gap:4px;overflow-x:auto;padding-top:16px}
+nav a{flex:none;color:#c9d0d6;text-decoration:none;padding:12px 16px;border-radius:8px 8px 0 0;font-weight:500;min-height:44px}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,.row:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{max-width:1240px;margin:auto;padding-block:20px 48px}
+.note{color:var(--mut);font-size:14px;margin:0 0 14px}
+.pn{background:var(--pn);border-radius:10px;padding:18px}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
+.list{display:flex;flex-direction:column;gap:2px;background:var(--ln);border-radius:10px;overflow:hidden}
+.row{background:var(--pn);padding:12px 14px;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;border:0;text-align:left;font:inherit;color:inherit;width:100%}
+.row[aria-selected=true]{box-shadow:inset 4px 0 0 var(--red);background:var(--soft)}
+.row b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small,.mut{color:var(--mut);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1;margin-top:4px}
+.chip{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;border:1px solid var(--ln);white-space:nowrap}
+.chip.k,.chip.p3{background:var(--red);border-color:var(--red);color:#fff}
+.chip.p2,.chip.bad{border-color:var(--redt);color:var(--redt)}
+.chip.warn{border-color:var(--amb);color:var(--amb)}
+.chip.ok{background:var(--ink);color:var(--pn);border-color:var(--ink)}
+.mail{white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:12px 14px;margin:12px 0 0;font-size:15px}
+.steps{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding-bottom:10px;border-bottom:1px solid var(--ln)}
+.steps li>span:first-child{color:var(--mut);font-size:14px}
+@media(max-width:500px){.steps li{grid-template-columns:minmax(0,1fr);gap:2px}}
+.sug{border:2px solid var(--ink);border-radius:10px;padding:14px;margin-top:12px}
+.sug.none{border-color:var(--red)}
+.sug ol{margin:6px 0 0;padding-left:22px}
+.conf{display:flex;align-items:center;gap:10px;margin:6px 0}
+.bar{flex:1;height:8px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink)}
+.bar.lo i{background:var(--red)}
+.alt{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mut);padding-top:6px}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:10px 16px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--pn);cursor:pointer}
+button.sec{background:transparent;color:var(--ink)}
+button.red{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+label{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+textarea,input[type=text],input[type=number],select{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--ln);background:var(--pn);color:var(--ink);min-height:44px}
+textarea{min-height:110px;resize:vertical}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{background:transparent;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--pn)}
+.err{color:var(--redt);font-size:14px;margin:6px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px;background:var(--ln);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.kpis div{background:var(--pn);padding:16px}
+.kpis b{display:block;font:700 40px/1 "Inter Tight",sans-serif}
+.kpis b.r{color:var(--redt)}
+.hb{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln);font-size:15px}
+.hb .bar{height:14px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--ln);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:14px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.tog{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--ln);cursor:pointer;font-weight:400;margin:0}
+.tog input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--red)}
+.tog span b{display:block;font-weight:600}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--top);color:#fff;padding:12px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+details summary{cursor:pointer;font-weight:600;padding:8px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.hb{grid-template-columns:minmax(0,1fr) 4em}.hb .bar{grid-column:1/-1;grid-row:2}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <div class="in"><h1>Lotse</h1><p>Mail, Jira und Confluence in einem Ablauf</p></div>
+  <nav class="scroll" id="nav">
+    <a href="#posteingang">Posteingang</a>
+    <a href="#tickets">Tickets</a>
+    <a href="#doku">Doku-Check</a>
+    <a href="#lernen">Lernen</a>
+    <a href="#regeln">Regeln</a>
+    <a href="#ki">KI und Datenschutz</a>
+  </nav>
+</header>
+<main class="band" id="main"><p class="note">Prototyp wird geladen …</p></main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Beispieldaten (fiktiv) ---------- */
+const KB=[
+ {id:'CF-101',title:'VPN-Verbindung bricht nach Update ab',updated:'2026-10-02',owner:'Team Netz',version:'Client 5.x',
+  problem:'Nach dem Update auf Client 5.2 trennt sich die VPN-Verbindung nach wenigen Minuten.',
+  ursache:'Der neue Energiesparmodus schaltet den Netzwerkadapter ab.',
+  loesung:'Energiesparmodus für den Adapter deaktivieren und Client auf 5.2.1 aktualisieren.',
+  schritte:['Geräte-Manager öffnen','Netzwerkadapter → Energieverwaltung','Haken „Gerät ausschalten, um Energie zu sparen“ entfernen','Client 5.2.1 installieren'],
+  tags:'vpn verbindung trennt abbruch update client getrennt tunnel'},
+ {id:'CF-102',title:'Login schlägt fehl: Fehler 401 nach Passwortwechsel',updated:'2026-08-14',owner:'Team Identität',version:'Portal 3.x',
+  problem:'Nach einem Passwortwechsel erhält ein einzelner Benutzer beim Login den Fehler 401.',
+  ursache:'Das alte Anmelde-Token liegt noch im Browser-Cache.',
+  loesung:'Token-Cache leeren und neu anmelden; falls Konto gesperrt, im Admin-Bereich entsperren.',
+  schritte:['Browser-Cache und Cookies für das Portal löschen','Neu anmelden','Bei Sperre: Admin → Benutzer → Entsperren'],
+  tags:'login anmeldung 401 passwort passwortwechsel fehler sso gesperrt'},
+ {id:'CF-103',title:'Rechnungs-PDF wird nicht erzeugt',updated:'2025-03-10',owner:'Team Abrechnung',version:'Faktura 2.x',
+  problem:'Beim Erzeugen der Rechnung als PDF lädt der Button endlos.',ursache:'',
+  loesung:'Den PDF-Dienst im Admin-Bereich neu starten.',
+  schritte:['Admin → Dienste','PDF-Dienst neu starten','Rechnung erneut erzeugen'],
+  tags:'rechnung pdf erzeugen export faktura button lädt'},
+ {id:'CF-104',title:'Excel-Export zeigt falsche Umlaute',updated:'2026-06-21',owner:'',version:'alle',
+  problem:'Im Excel-Export erscheinen Umlaute als kryptische Zeichen.',
+  ursache:'Der Export ist auf die alte Zeichenkodierung eingestellt.',
+  loesung:'Export-Einstellung auf UTF-8 umstellen.',schritte:[],
+  tags:'export excel csv umlaute zeichen kodierung utf sonderzeichen'},
+ {id:'CF-105',title:'Neue Benutzer anlegen',updated:'2026-11-03',owner:'Team Identität',version:'Portal 3.x',
+  problem:'Ein neuer Mitarbeiter braucht Zugang.',ursache:'Kein Fehler, Standardablauf.',
+  loesung:'Benutzer anlegen und Lizenz zuweisen.',
+  schritte:['Admin → Benutzer → Neu','Rolle wählen','Lizenz zuweisen','Einladung senden'],
+  tags:'benutzer anlegen konto zugang neuer mitarbeiter lizenz rolle'},
+ {id:'CF-106',title:'Synchronisation mit dem Lager hängt',updated:'2026-09-30',owner:'Team Logistik',version:'Lager-Modul 4.x',
+  problem:'Bestände werden nicht mehr aktualisiert, die Synchronisation steht.',
+  ursache:'Die Warteschlange des Sync-Dienstes läuft voll.',loesung:'',schritte:[],
+  tags:'sync synchronisation lager bestand bestände hängt warteschlange'}
+];
+const MAILS=[
+ {id:'m1',from:'j.brandt@brandt-logistik.example',subject:'VPN fliegt ständig raus',at:'2026-12-14T08:12',
+  body:'Hallo,\n\nseit dem Update gestern auf Version 5.2 trennt sich bei drei Leuten im Lager das VPN alle paar Minuten. Wir können so nicht arbeiten, bitte dringend melden.\n\nRückruf gern unter 0555 123456.\n\nGruß Jana Brandt'},
+ {id:'m2',from:'empfang@kanzlei-vogel.example',subject:'Anmeldung geht nicht mehr',at:'2026-12-14T07:45',
+  body:'Guten Tag,\n\nnach dem Passwortwechsel heute bekommt Frau Keller beim Login den Fehler 401. Alle anderen können sich normal anmelden.\n\nViele Grüße\nTim Roth'},
+ {id:'m3',from:'buchhaltung@mueller-bau.example',subject:'Rechnung lässt sich nicht als PDF speichern',at:'2026-12-13T16:20',
+  body:'Hallo Support,\n\ndie Rechnung für November lässt sich nicht als PDF erzeugen, der Button lädt nur endlos.\n\nGruß Petra Müller'},
+ {id:'m4',from:'it@stadtwerke-ost.example',subject:'Lagerbestand wird nicht aktualisiert',at:'2026-12-14T09:03',
+  body:'Moin,\n\ndie Synchronisation mit dem Lager hängt seit heute früh, Bestände werden nicht aktualisiert. Fehlercode SYNC-17. Das ist dringend, die Ausgabe steht still.\n\nKarl Weiß\nIT Stadtwerke Ost'},
+ {id:'m5',from:'einkauf@nordlicht-hotels.example',subject:'Angebot für 20 Lizenzen',at:'2026-12-14T09:30',
+  body:'Guten Tag,\n\nwir interessieren uns für 20 Lizenzen und bitten um ein Angebot inklusive Preis für Schulung.\n\nMit freundlichen Grüßen\nSara Lind'},
+ {id:'m6',from:'buchhaltung@mueller-bau.example',subject:'Umlaute im Excel kaputt',at:'2026-12-14T10:05',
+  body:'Hallo,\n\nim Excel-Export der Kundenliste stehen statt Umlauten seltsame Zeichen, z. B. „MÃ¼ller“.\n\nGruß Petra Müller'},
+ {id:'m7',from:'j.brandt@brandt-logistik.example',subject:'Etiketten werden verschoben gedruckt',at:'2026-12-13T21:40',
+  body:'Hallo,\n\nunser Etikettendrucker im Versand druckt die Versandetiketten seit dem Wechsel des Treibers um ca. 1 cm verschoben. Modell ZT-410.\n\nGruß Jana Brandt'}
+];
+const SEED=()=>({
+ customers:[
+  {dom:'brandt-logistik.example',name:'Brandt Logistik',tier:'A',sla:4},
+  {dom:'stadtwerke-ost.example',name:'Stadtwerke Ost',tier:'A',sla:4},
+  {dom:'kanzlei-vogel.example',name:'Kanzlei Vogel',tier:'B',sla:8},
+  {dom:'mueller-bau.example',name:'Müller Bau',tier:'C',sla:24}],
+ rules:{auto:true,hours:true,
+  tpl:'Guten Tag,\n\nvielen Dank für Ihre Nachricht. Wir haben Ihr Anliegen unter {ticket} erfasst und melden uns {frist}.\n\nFreundliche Grüße\nIhr Support-Team',
+  urgent:'dringend, nicht arbeiten, steht still, ausfall, sofort',
+  sales:'angebot, preis, lizenzen, kündigung, vertrag'},
+ ai:{einordnen:'claude',zusammen:'claude',loesung:'claude',antwort:'chatgpt',doku:'lokal'},
+ privacy:{mask:true,pre:true,approve:true},
+ kbExtra:[],drafts:[],notes:[],learned:[],tickets:[],created:{},nextKey:1040,sel:'m1',selT:null,
+ history:[
+  {key:'SUP-1031',title:'VPN trennt nach Update',kb:'CF-101',verdict:'ja',text:'Energiesparmodus deaktiviert, danach stabil.',date:'2026-12-09'},
+  {key:'SUP-1032',title:'Login 401 trotz neuem Passwort',kb:'CF-102',verdict:'ja',text:'Token-Cache geleert wie beschrieben, Login klappt.',date:'2026-12-09'},
+  {key:'SUP-1033',title:'PDF-Rechnung bleibt leer',kb:'CF-103',verdict:'teil',text:'Neustart half, zusätzlich musste der Vorlagen-Ordner neu verknüpft werden.',date:'2026-12-10'},
+  {key:'SUP-1034',title:'Excel-Export Sonderzeichen',kb:'CF-104',verdict:'ja',text:'Export auf UTF-8 umgestellt.',date:'2026-12-10'},
+  {key:'SUP-1035',title:'Lager-Sync steht',kb:'CF-106',verdict:'nein',text:'Warteschlange im Sync-Dienst geleert und Dienst neu gestartet; stand so nicht in der Doku.',date:'2026-12-11'},
+  {key:'SUP-1036',title:'Neuer Mitarbeiter ohne Zugang',kb:'CF-105',verdict:'ja',text:'Lizenz war nicht zugewiesen.',date:'2026-12-11'},
+  {key:'SUP-1037',title:'VPN sehr langsam',kb:'CF-101',verdict:'nein',text:'Lag am Internetanbieter des Kunden, nicht an unserem Client.',date:'2026-12-12'},
+  {key:'SUP-1038',title:'Login nach Urlaub gesperrt',kb:'CF-102',verdict:'ja',text:'Konto im Admin-Bereich entsperrt.',date:'2026-12-12'}]
+});
+const MODELS={claude:'Claude (Anthropic)',chatgpt:'ChatGPT (OpenAI)',lokal:'Lokales Modell (eigener Server)'};
+const TASKS=[['einordnen','Mail einordnen'],['zusammen','Ticket zusammenfassen'],['loesung','Lösung vorschlagen'],['antwort','Antwort entwerfen'],['doku','Doku prüfen']];
+const PR=['Niedrig','Mittel','Hoch','Kritisch'];
+const VERD={ja:'Ja, genau das',teil:'Teilweise',nein:'Nein, etwas anderes'};
+const LIMIT=35;
+
+/* ---------- Zustand ---------- */
+const KEY='lotse-v1';
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+const fresh=!S;
+if(!S)S=SEED();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2600)};
+
+/* ---------- Text und Suche ---------- */
+const STOP=new Set('und oder der die das ein eine einer einem einen den dem des mit von bei für auf aus ist sind wird werden nicht noch nur seit nach vor wir sie ihr ich uns unser unsere hallo guten tag gruß grüße viele bitte danke dass sich auch alle paar heute gestern früh hat haben kann können geht wie was wenn dann aber schon mehr sehr beim zum zur über unter immer wieder mal frau herr moin support statt etwa gern leute'.split(' '));
+const stem=w=>w.length>5?w.replace(/(ungen|ung|en|er|es|e|n|s)$/,''):w;
+const toks=t=>[...new Set(String(t).toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ').split(' ').filter(w=>w.length>2&&!STOP.has(w)).map(stem))];
+const jac=(a,b)=>{const B=new Set(b);const i=a.filter(x=>B.has(x)).length;return i/((a.length+b.length-i)||1)};
+const kbAll=()=>KB.concat(S.kbExtra);
+const kbById=id=>kbAll().find(k=>k.id===id);
+const docToks=k=>toks([k.title,k.problem,k.ursache,k.tags].join(' '));
+
+function suggest(text){
+  const q=toks(text),all=kbAll(),dt=all.map(docToks),df={};
+  dt.forEach(t=>t.forEach(w=>df[w]=(df[w]||0)+1));
+  return all.map((k,i)=>{
+    let s=0;
+    for(const w of q)if(dt[i].includes(w))s+=1/df[w];
+    let learn=0;
+    for(const L of S.learned)if(L.kb===k.id)learn+=jac(q,L.toks)*L.w*4;
+    s=Math.max(0,s+learn);
+    return {k,s,learn,conf:Math.round(100*Math.min(.96,s/(s+2.5)))};
+  }).sort((a,b)=>b.s-a.s).slice(0,3);
+}
+
+/* ---------- Regeln ---------- */
+const mailById=id=>MAILS.find(m=>m.id===id);
+const custOf=m=>S.customers.find(c=>c.dom===m.from.split('@')[1]);
+const list=s=>s.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
+const DAYS=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const when=at=>{const d=new Date(at);return DAYS[d.getDay()]+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const inHours=at=>{const d=new Date(at),w=d.getDay(),h=d.getHours();return w>0&&w<6&&h>=8&&h<17};
+
+function analyse(m){
+  const c=custOf(m),text=(m.subject+' '+m.body).toLowerCase();
+  const urg=list(S.rules.urgent).filter(w=>text.includes(w));
+  const sal=list(S.rules.sales).filter(w=>text.includes(w));
+  const route=sal.length?'Vertrieb':'Support';
+  let p=c?{A:2,B:1,C:0}[c.tier]:1;
+  const why=[c?c.tier+'-Kunde':'Absender ist kein bekannter Kunde'];
+  if(urg.length){p=Math.min(3,p+1);why.push('enthält „'+urg.join('“, „')+'“')}
+  const sla=c?c.sla:24;
+  let frist=sla<=8?'innerhalb von '+sla+' Stunden':'bis zum Ende des nächsten Werktags';
+  const out=S.rules.hours&&!inHours(m.at);
+  if(out)frist=(sla<=8?'am nächsten Werktag ab 8 Uhr, spätestens '+sla+' Stunden danach':'bis zum Ende des nächsten Werktags');
+  const match=route==='Support'?suggest(m.subject+' '+m.body):[];
+  const ver=(m.body.match(/version\s*([\d.]*\d)/i)||[])[1];
+  const code=(m.body.match(/\b([A-Z]{2,}-\d+|Fehler(?:code)?\s*\d{3})\b/)||[])[1];
+  const first=m.body.replace(/^\s*(hallo|guten tag|moin)[^\n]*\n+/i,'').split(/(?<=[.!?])\s/)[0].trim();
+  return {c,p,why,route,sla,frist,out,match,ver,code,first};
+}
+const ticketKeyFor=mid=>S.created[mid]||'SUP-'+S.nextKey;
+const reply=(m,a)=>S.rules.tpl.replace(/\{ticket\}/g,a.route==='Support'?ticketKeyFor(m.id):'einer Vertriebsanfrage').replace(/\{frist\}/g,a.frist).replace(/\{kunde\}/g,a.c?a.c.name:'');
+function mask(t){
+  return t.replace(/[\w.+-]+@[\w.-]+\.\w+/g,'[E-MAIL]')
+   .replace(/\+?\d[\d /-]{6,}\d/g,'[TELEFON]')
+   .replace(/\b(Frau|Herr)\s+[A-ZÄÖÜ][\wäöüß-]+/g,'$1 [NAME]')
+   .replace(/(Gruß|Grüße|Grüßen)\n?\s*[A-ZÄÖÜ][\wäöüß-]+(\s+[A-ZÄÖÜ][\wäöüß-]+)?/g,'$1 [NAME]')
+   .replace(/\n[A-ZÄÖÜ][a-zäöüß]+ [A-ZÄÖÜ][a-zäöüß]+(\n|$)/g,'\n[NAME]$1');
+}
+function draftDesc(m,a){
+  const top=a.match[0],miss=[];
+  if(!a.ver)miss.push('Version');
+  if(!a.code)miss.push('Fehlercode oder Screenshot');
+  return ['Zusammenfassung: '+a.first,
+   'Kunde: '+(a.c?a.c.name+' ('+a.c.tier+'-Kunde, SLA '+a.c.sla+' h)':'unbekannt'),
+   'Version: '+(a.ver||'nicht angegeben'),
+   'Fehlercode: '+(a.code||'keiner genannt'),
+   'Lösungsvorschlag: '+(top&&top.conf>=LIMIT?top.k.title+' ('+top.k.id+', '+top.conf+' %)':'keine sichere Lösung in der Doku'),
+   miss.length?'Beim Kunden nachfragen: '+miss.join(', '):'Angaben vollständig'].join('\n');
+}
+function createTicket(mid,desc){
+  const m=mailById(mid),a=analyse(m);
+  const key='SUP-'+S.nextKey++;
+  S.tickets.unshift({key,mail:mid,title:(a.c?a.c.name+': ':'')+m.subject,desc:desc||draftDesc(m,a),prio:a.p,
+    kb:a.match.map(r=>({id:r.k.id,conf:r.conf})),status:'Offen'});
+  S.created[mid]=key;
+  return key;
+}
+if(fresh){createTicket('m2');createTicket('m3');save()}
+
+/* ---------- Doku-Prüfung ---------- */
+const CHECKS=[['problem','Problem'],['ursache','Ursache'],['loesung','Lösung'],['schritte','Schritte'],['version','Gültig für Version'],['owner','Verantwortlich']];
+function check(k){
+  const miss=CHECKS.filter(([f])=>!(Array.isArray(k[f])?k[f].length:k[f])).map(x=>x[1]);
+  const old=(Date.now()-new Date(k.updated+'T00:00'))/864e5>365;
+  const score=Math.round(100*(CHECKS.length-miss.length+(old?0:1))/(CHECKS.length+1));
+  return {miss,old,score};
+}
+
+/* ---------- Ansichten ---------- */
+const prioChip=p=>`<span class="chip p${p}">${PR[p]}</span>`;
+const V={};
+
+V.posteingang=()=>{
+  const m=mailById(S.sel)||MAILS[0],a=analyse(m),key=S.created[m.id];
+  const rows=MAILS.map(x=>{const b=analyse(x),k=S.created[x.id];return `<button class="row" role="option" data-mail="${x.id}" aria-selected="${x.id===m.id}">
+    <b>${esc(x.subject)}</b><small>${when(x.at)}</small>
+    <small style="grid-column:1/-1">${esc(b.c?b.c.name:x.from)}</small>
+    <span class="chips">${b.route==='Vertrieb'?'<span class="chip">Vertrieb</span>':prioChip(b.p)}${S.rules.auto?'<span class="chip">Bestätigt</span>':''}${k?`<span class="chip ok">${k}</span>`:''}${b.route==='Support'&&b.match[0].conf<LIMIT?'<span class="chip bad">Keine Doku</span>':''}</span></button>`}).join('');
+  const top=a.match[0];
+  const sug=a.route!=='Support'?'':top.conf<LIMIT?`<div class="sug none"><h3>Keine sichere Lösung in der Doku</h3><p class="mut">Beste Fundstelle: ${esc(top.k.title)} (${top.conf} %). Das Thema landet im Doku-Check als Lücke. Die Lösung, die beim Schließen eingetragen wird, wird zum Entwurf einer neuen Seite.</p></div>`
+   :`<div class="sug"><div class="mut">Lösungsvorschlag aus ${esc(top.k.id)}</div><h3>${esc(top.k.title)}</h3>
+     <div class="conf"><div class="bar"><i style="width:${top.conf}%"></i></div><span>${top.conf} % sicher</span></div>
+     ${top.k.loesung?`<p style="margin:6px 0">${esc(top.k.loesung)}</p>`:'<p class="err">Die Seite hat keinen Lösungsabschnitt. Doku lückenhaft.</p>'}
+     ${top.k.schritte.length?'<ol>'+top.k.schritte.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>':''}
+     ${top.learn>0?'<p class="mut">Durch frühere Bewertungen gestärkt.</p>':''}
+     ${a.match.slice(1).filter(r=>r.conf>0).map(r=>`<div class="alt"><span>${esc(r.k.title)}</span><span>${r.conf} %</span></div>`).join('')}</div>`;
+  return `<p class="note">Beispieldaten. Im Prototyp wird nichts wirklich gesendet oder in Jira angelegt.</p>
+  <div class="split"><div class="list" role="listbox" aria-label="Eingegangene Mails">${rows}</div>
+  <div class="pn"><h2>${esc(m.subject)}</h2><div class="mut">${esc(m.from)} · ${when(m.at)}</div>
+   <div class="mail">${esc(m.body)}</div>
+   <h3 style="margin-top:20px">Vorab-Analyse der KI</h3>
+   <ul class="steps">
+    <li><span>Kunde</span><span>${a.c?`<b>${esc(a.c.name)}</b> · ${a.c.tier}-Kunde · SLA ${a.c.sla} h`:'Unbekannt. In den Regeln als Kunde anlegen?'}</span></li>
+    <li><span>Priorität</span><span>${a.route==='Support'?prioChip(a.p)+' ':''}${esc(a.why.join(', '))}</span></li>
+    <li><span>Weiterleitung</span><span>${a.route==='Support'?'Support-Ticket':'An den Vertrieb, kein Support-Ticket'}</span></li>
+    <li><span>Bestätigung</span><span>${S.rules.auto?`Automatisch gesendet${a.out?', außerhalb der Geschäftszeiten':''}<details><summary>Text ansehen</summary><div class="mail" style="margin:0">${esc(reply(m,a))}</div></details>`:'Aus. In den Regeln einschalten.'}</span></li>
+   </ul>
+   ${sug}
+   ${a.route==='Support'?(key?`<div class="acts"><button data-go="${key}">${key} öffnen</button></div>`:`
+   <label for="desc">Ticket-Entwurf für Jira</label>
+   <input type="text" id="ttl" value="${esc((a.c?a.c.name+': ':'')+m.subject)}" aria-label="Ticket-Titel">
+   <textarea id="desc" style="margin-top:8px;min-height:160px">${esc(draftDesc(m,a))}</textarea>
+   <div class="acts"><button class="red" id="mk">Ticket ${'SUP-'+S.nextKey} anlegen</button></div>`):''}
+  </div></div>`;
+};
+
+V.tickets=()=>{
+  if(!S.tickets.length)return `<div class="pn empty">Noch keine Tickets. Im Posteingang aus einer Mail eins anlegen.</div>`;
+  const t=S.tickets.find(x=>x.key===S.selT)||S.tickets[0];S.selT=t.key;
+  const m=mailById(t.mail),q=toks(m.subject+' '+m.body);
+  const rows=S.tickets.map(x=>`<button class="row" data-t="${x.key}" aria-selected="${x.key===t.key}"><b>${esc(x.title)}</b><small>${x.key}</small>
+    <span class="chips">${prioChip(x.prio)}<span class="chip ${x.status==='Gelöst'?'ok':''}">${x.status}</span>${x.fb?`<span class="chip">${VERD[x.fb.verdict]}</span>`:''}</span></button>`).join('');
+  const s=t.kb[0],sk=s&&kbById(s.id),has=s&&s.conf>=LIMIT;
+  const similar=S.history.map(h=>({h,j:jac(q,toks(h.title+' '+h.text))})).filter(x=>x.j>.03).sort((a,b)=>b.j-a.j).slice(0,2);
+  const fb=t.fb?`<div class="sug"><h3>Abgeschlossen: ${VERD[t.fb.verdict]}</h3><p style="margin:6px 0">${esc(t.fb.text)}</p>${t.fb.real?`<p class="mut">Richtige Doku: ${esc(t.fb.real==='neu'?'neue Seite als Entwurf vorgeschlagen':(kbById(t.fb.real)||{}).title)}</p>`:''}</div>`
+  :`<h3 style="margin-top:22px">Ticket schließen</h3>
+   <label>${has?'War der Vorschlag die Lösung?':'Es gab keinen sicheren Vorschlag. Was war es?'}</label>
+   <div class="seg" id="vd">${(has?['ja','teil','nein']:['nein']).map(v=>`<button class="sec" data-v="${v}" aria-pressed="${!has&&v==='nein'}">${has?VERD[v]:'Lösung eintragen'}</button>`).join('')}</div>
+   <div id="realw" hidden><label for="real">Welche Doku-Seite hätte gepasst?</label><select id="real"><option value="neu">Keine, neue Seite vorschlagen</option>${kbAll().filter(k=>!s||k.id!==s.id).map(k=>`<option value="${k.id}">${esc(k.id+' · '+k.title)}</option>`).join('')}</select></div>
+   <label for="sol">Was war die tatsächliche Lösung? (Pflicht)</label>
+   <textarea id="sol" placeholder="Kurz beschreiben, was geholfen hat, damit die nächste Person es sofort findet."></textarea>
+   <p class="err" id="solerr">Mindestens 20 Zeichen und eine Bewertung, sonst lässt sich das Ticket nicht schließen.</p>
+   <div class="acts"><button class="red" id="close" disabled>Bewerten und schließen</button></div>`;
+  return `<div class="split"><div class="list">${rows}</div>
+  <div class="pn"><div class="mut">${t.key} · aus Mail von ${esc(m.from)}</div><h2>${esc(t.title)}</h2>
+   <div class="mail">${esc(t.desc)}</div>
+   ${s?`<div class="sug ${has?'':'none'}"><div class="mut">KI-Vorschlag beim Anlegen</div><h3>${esc(sk?sk.title:s.id)}</h3>
+    <div class="conf"><div class="bar ${has?'':'lo'}"><i style="width:${s.conf}%"></i></div><span>${s.conf} %</span></div>
+    ${sk&&sk.loesung?`<p style="margin:6px 0">${esc(sk.loesung)}</p>`:''}</div>`:''}
+   ${similar.length?`<p class="mut" style="margin-top:12px">Ähnlich gelöst: ${similar.map(x=>esc(x.h.key+' „'+x.h.text+'“')).join(' · ')}</p>`:''}
+   ${fb}</div></div>`;
+};
+
+V.doku=()=>{
+  const all=kbAll(),res=all.map(k=>({k,c:check(k),n:S.notes.filter(n=>n.kb===k.id).length}));
+  const full=res.filter(r=>!r.c.miss.length&&!r.c.old).length;
+  const gaps=MAILS.map(m=>({m,a:analyse(m)})).filter(x=>x.a.route==='Support'&&x.a.match[0].conf<LIMIT);
+  const hist=S.history.filter(h=>h.verdict!=='ja');
+  return `<div class="kpis"><div><b>${full} von ${all.length}</b>Seiten vollständig</div><div><b class="r">${all.length-full}</b>Seiten mit Lücken</div><div><b>${gaps.length}</b>Themen ohne Doku</div><div><b>${S.drafts.length}</b>Entwürfe aus Tickets</div></div>
+  <div class="pn"><h2>Confluence-Bereich „Support“</h2><p class="note" style="margin-top:6px">Jede Lösungsseite braucht: ${CHECKS.map(c=>c[1]).join(', ')} und eine Prüfung in den letzten 12 Monaten.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Seite</th><th>Vollständig</th><th>Fehlt</th><th>Hinweise</th></tr></thead><tbody>
+  ${res.map(r=>`<tr><td><b>${esc(r.k.title)}</b><br><span class="mut">${esc(r.k.id)} · geprüft ${esc(r.k.updated)}</span></td>
+   <td><div class="conf" style="min-width:120px"><div class="bar ${r.c.score<80?'lo':''}"><i style="width:${r.c.score}%"></i></div>${r.c.score} %</div></td>
+   <td>${r.c.miss.length?r.c.miss.map(x=>`<span class="chip bad">${x}</span>`).join(' '):'<span class="chip ok">nichts</span>'}</td>
+   <td>${r.c.old?'<span class="chip warn">Älter als 12 Monate</span> ':''}${r.n?`<span class="chip warn">${r.n} Ergänzung aus Tickets</span>`:''}${!r.c.old&&!r.n?'<span class="mut">–</span>':''}</td></tr>`).join('')}
+  </tbody></table></div></div>
+  <div class="g2" style="margin-top:16px">
+  <div class="pn"><h2>Themen ohne Doku</h2><p class="note" style="margin-top:6px">Mails, zu denen die KI keine passende Seite gefunden hat.</p>
+   ${gaps.length?gaps.map(g=>`<p><b>${esc(g.m.subject)}</b><br><span class="mut">${esc(g.a.c?g.a.c.name:g.m.from)} · beste Fundstelle ${g.a.match[0].conf} %</span></p>`).join(''):'<p class="mut">Keine.</p>'}
+   ${hist.length?`<h3 style="margin-top:18px">Aus Bewertungen „Teilweise“ und „Nein“</h3>${hist.slice(0,4).map(h=>`<p><b>${esc(h.title)}</b><br><span class="mut">${esc(h.text)}</span></p>`).join('')}`:''}</div>
+  <div class="pn"><h2>Entwürfe aus Tickets</h2><p class="note" style="margin-top:6px">Entsteht, wenn beim Schließen „neue Seite vorschlagen“ gewählt wird.</p>
+   ${S.drafts.length?S.drafts.map((d,i)=>`<div class="sug"><div class="mut">aus ${esc(d.key)}</div><h3>${esc(d.title)}</h3><p style="margin:6px 0">${esc(d.loesung)}</p>
+    <div class="acts"><button data-acc="${i}">In Confluence übernehmen</button><button class="sec" data-drop="${i}">Verwerfen</button></div></div>`).join(''):'<p class="mut">Noch keine. Schließe ein Ticket mit „Nein“ und „neue Seite vorschlagen“.</p>'}</div>
+  </div>`;
+};
+
+V.lernen=()=>{
+  const H=S.history,n=H.length,c=v=>H.filter(h=>h.verdict===v).length,pct=x=>n?Math.round(100*x/n):0;
+  const per=kbAll().map(k=>{const hs=H.filter(h=>h.kb===k.id);return {k,n:hs.length,ok:hs.filter(h=>h.verdict==='ja').length}}).filter(x=>x.n);
+  const learned=S.learned.slice(-6).reverse();
+  return `<div class="kpis"><div><b>${pct(c('ja'))} %</b>Vorschläge waren richtig</div><div><b>${n}</b>bewertete Tickets</div><div><b>${c('teil')}</b>teilweise richtig</div><div><b class="r">${c('nein')}</b>falsch, Lösung nachgetragen</div></div>
+  <div class="g2"><div class="pn"><h2>Trefferquote je Doku-Seite</h2><p class="note" style="margin-top:6px">Anteil „Ja, genau das“ an allen Bewertungen der Seite.</p>
+   ${per.map(x=>`<div class="hb"><span>${esc(x.k.title)}</span><div class="bar ${x.ok/x.n<.5?'lo':''}"><i style="width:${Math.round(100*x.ok/x.n)}%"></i></div><span>${x.ok} von ${x.n}</span></div>`).join('')}</div>
+  <div class="pn"><h2>So lernt die KI</h2>
+   <ul class="steps"><li><span>Ja</span><span>Die Seite wird für ähnliche Mails stärker gewichtet.</span></li>
+   <li><span>Teilweise</span><span>Leicht gestärkt, die Ergänzung geht als Hinweis an die Doku-Seite.</span></li>
+   <li><span>Nein</span><span>Falsche Seite wird für solche Mails abgewertet, die richtige gestärkt oder ein Entwurf angelegt.</span></li></ul>
+   <h3 style="margin-top:18px">Zuletzt gelernt</h3>
+   ${learned.length?learned.map(L=>`<p class="mut" style="margin:8px 0">${esc(L.src)}: ${esc((kbById(L.kb)||{title:L.kb}).title)} ${L.w>0?'gestärkt':'abgewertet'}</p>`).join(''):'<p class="mut">Noch nichts in dieser Sitzung. Schließe ein Ticket mit Bewertung.</p>'}</div></div>
+  <div class="pn" style="margin-top:16px"><h2>Letzte Bewertungen</h2><div class="scroll"><table class="stack"><thead><tr><th>Ticket</th><th>Bewertung</th><th>Lösung laut Bearbeiter</th><th>Datum</th></tr></thead><tbody>
+   ${H.slice(0,10).map(h=>`<tr><td><b>${esc(h.key)}</b> ${esc(h.title)}</td><td><span class="chip ${h.verdict==='ja'?'ok':h.verdict==='nein'?'bad':'warn'}">${VERD[h.verdict]}</span></td><td>${esc(h.text)}</td><td>${esc(h.date)}</td></tr>`).join('')}
+  </tbody></table></div></div>`;
+};
+
+V.regeln=()=>`<div class="g2"><div class="pn"><h2>Kunden und Wichtigkeit</h2><p class="note" style="margin-top:6px">Erkannt an der Absender-Domain. A-Kunden starten mit Priorität Hoch.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Kunde</th><th>Domain</th><th>Stufe</th><th>SLA (h)</th></tr></thead><tbody>
+  ${S.customers.map((c,i)=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.dom)}</td>
+   <td><select data-ct="${i}" aria-label="Stufe ${esc(c.name)}">${['A','B','C'].map(t=>`<option ${t===c.tier?'selected':''}>${t}</option>`).join('')}</select></td>
+   <td><input type="number" min="1" max="72" value="${c.sla}" data-cs="${i}" aria-label="SLA ${esc(c.name)}" style="max-width:90px"></td></tr>`).join('')}
+  </tbody></table></div>
+  <label for="nc">Kunde hinzufügen (Name, Domain)</label><div class="acts" style="margin:0"><input type="text" id="nc" placeholder="Nordlicht Hotels, nordlicht-hotels.example" style="flex:1"><button id="addc">Hinzufügen</button></div></div>
+ <div class="pn"><h2>Automatische Bestätigung</h2>
+  <label class="tog"><input type="checkbox" id="auto" ${S.rules.auto?'checked':''}><span><b>Eingangsbestätigung senden</b>Nur diese feste Vorlage geht ohne Freigabe raus, kein frei erfundener KI-Text.</span></label>
+  <label class="tog"><input type="checkbox" id="hours" ${S.rules.hours?'checked':''}><span><b>Geschäftszeiten beachten</b>Mo bis Fr, 8 bis 17 Uhr. Außerhalb läuft die Frist ab dem nächsten Werktag.</span></label>
+  <label for="tpl">Vorlage ({ticket}, {frist}, {kunde})</label><textarea id="tpl" style="min-height:170px">${esc(S.rules.tpl)}</textarea>
+  <label for="urg">Wörter, die die Priorität erhöhen</label><input type="text" id="urg" value="${esc(S.rules.urgent)}">
+  <label for="sal">Wörter, die an den Vertrieb gehen</label><input type="text" id="sal" value="${esc(S.rules.sales)}">
+  <div class="acts"><button id="saver">Regeln speichern</button></div></div></div>`;
+
+V.ki=()=>{
+  const m=mailById(S.sel)||MAILS[0];
+  return `<div class="g2"><div class="pn"><h2>Welches Modell macht was</h2><p class="note" style="margin-top:6px">Pro Aufgabe wählbar. Hinterlegt wird nur der Schlüssel des Anbieters, die Abläufe bleiben gleich.</p>
+   ${TASKS.map(([k,l])=>`<label for="ai-${k}">${l}</label><select id="ai-${k}" data-ai="${k}">${Object.entries(MODELS).map(([v,t])=>`<option value="${v}" ${S.ai[k]===v?'selected':''}>${t}</option>`).join('')}</select>`).join('')}
+   <h3 style="margin-top:22px">Verbindungen</h3>
+   <ul class="steps"><li><span>Postfach</span><span>support@ Ihre Firma · im Prototyp simuliert</span></li><li><span>Jira</span><span>Projekt SUP · im Prototyp simuliert</span></li><li><span>Confluence</span><span>Bereich Support · im Prototyp simuliert</span></li></ul></div>
+  <div class="pn"><h2>Sicher, bevor etwas rausgeht</h2>
+   <label class="tog"><input type="checkbox" data-pv="mask" ${S.privacy.mask?'checked':''}><span><b>Personendaten maskieren</b>Namen, Mail-Adressen und Telefonnummern werden ersetzt, bevor Text an ein externes Modell geht.</span></label>
+   <label class="tog"><input type="checkbox" data-pv="pre" ${S.privacy.pre?'checked':''}><span><b>Vorab-Analyse beim Eingang</b>Jede Mail wird sofort eingeordnet, damit Vorschlag und Ticket-Entwurf bereitliegen, wenn jemand sie öffnet.</span></label>
+   <label class="tog"><input type="checkbox" data-pv="approve" ${S.privacy.approve?'checked':''}><span><b>Freigabe durch einen Menschen</b>Tickets und Antworten mit KI-Inhalt gehen erst nach Klick raus.</span></label>
+   <p class="note" style="margin-top:12px">Ob ein Anbieter Daten zum Training nutzt, regelt dessen Vertrag. Für Geschäftskunden schließen die API-Bedingungen von Anthropic und OpenAI das standardmäßig aus; vor dem Echtbetrieb prüfen und einen Auftragsverarbeitungsvertrag abschließen.</p>
+   <h3 style="margin-top:14px">So sieht das Modell die ausgewählte Mail</h3>
+   <div class="mail">${esc(S.privacy.mask?mask(m.body):m.body)}</div></div></div>
+  <div class="acts"><button class="sec" id="reset">Demo zurücksetzen</button></div>`;
+};
+
+/* ---------- Routing und Ereignisse ---------- */
+const VIEWS=Object.keys(V);
+function render(){
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'posteingang';
+  document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
+  $('#main').innerHTML=V[v]();
+  if(v==='tickets')bindClose();
+}
+let verdict=null;
+function bindClose(){
+  const sol=$('#sol');if(!sol)return;
+  verdict=document.querySelector('#vd [aria-pressed=true]')?.dataset.v||null;
+  const upd=()=>{const ok=verdict&&sol.value.trim().length>=20;$('#close').disabled=!ok;$('#solerr').hidden=ok;$('#realw').hidden=verdict!=='nein'};
+  sol.addEventListener('input',upd);upd();
+  $('#vd').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;verdict=b.dataset.v;document.querySelectorAll('#vd [data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));upd()});
+}
+function closeTicket(){
+  const t=S.tickets.find(x=>x.key===S.selT),m=mailById(t.mail),q=toks(m.subject+' '+m.body);
+  const text=$('#sol').value.trim(),sug=t.kb[0]&&t.kb[0].conf>=LIMIT?t.kb[0].id:null;
+  const real=verdict==='nein'?$('#real').value:null;
+  if(verdict==='ja'&&sug)S.learned.push({kb:sug,toks:q,w:1,src:t.key});
+  if(verdict==='teil'&&sug){S.learned.push({kb:sug,toks:q,w:.5,src:t.key});S.notes.push({kb:sug,text,key:t.key})}
+  if(verdict==='nein'){
+    if(sug)S.learned.push({kb:sug,toks:q,w:-.6,src:t.key});
+    if(real&&real!=='neu')S.learned.push({kb:real,toks:q,w:1.2,src:t.key});
+    else S.drafts.push({key:t.key,title:m.subject,problem:analyse(m).first,loesung:text,tags:q.join(' ')});
+  }
+  const d=new Date(),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  S.history.unshift({key:t.key,title:m.subject,kb:sug||real||'',verdict,text,date:ds});
+  t.status='Gelöst';t.fb={verdict,text,real};
+  save();render();
+  toast(verdict==='nein'&&(!real||real==='neu')?'Geschlossen. Neuer Doku-Entwurf im Doku-Check.':'Geschlossen. Die KI hat aus der Bewertung gelernt.');
+}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-mail],[data-t],[data-go],[data-acc],[data-drop],#mk,#close,#saver,#addc,#reset');if(!g)return;
+  if(g.dataset.mail){S.sel=g.dataset.mail;save();render();return}
+  if(g.dataset.t){S.selT=g.dataset.t;save();render();return}
+  if(g.dataset.go){S.selT=g.dataset.go;save();location.hash='tickets';return}
+  if(g.dataset.acc!==undefined){const d=S.drafts.splice(+g.dataset.acc,1)[0];
+    S.kbExtra.push({id:'CF-'+(201+S.kbExtra.length),title:d.title,updated:new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0'),owner:'',version:'',problem:d.problem,ursache:'',loesung:d.loesung,schritte:[],tags:d.tags});
+    save();render();toast('Als Seite übernommen. Ursache, Schritte und Verantwortlich fehlen noch.');return}
+  if(g.dataset.drop!==undefined){S.drafts.splice(+g.dataset.drop,1);save();render();return}
+  if(g.id==='mk'){const k=createTicket(S.sel,$('#desc').value);const t=S.tickets[0];t.title=$('#ttl').value||t.title;save();render();toast(k+' angelegt (simuliert).');return}
+  if(g.id==='close'){closeTicket();return}
+  if(g.id==='saver'){S.rules.auto=$('#auto').checked;S.rules.hours=$('#hours').checked;S.rules.tpl=$('#tpl').value;S.rules.urgent=$('#urg').value;S.rules.sales=$('#sal').value;save();toast('Regeln gespeichert. Posteingang neu bewertet.');return}
+  if(g.id==='addc'){const [n,d]=$('#nc').value.split(',').map(x=>x&&x.trim());if(!n||!d){toast('Bitte Name und Domain mit Komma trennen.');return}
+    S.customers.push({name:n,dom:d.replace(/^.*@/,'').toLowerCase(),tier:'B',sla:8});save();render();toast(n+' angelegt.');return}
+  if(g.id==='reset'){try{localStorage.removeItem(KEY)}catch(e){}S=SEED();createTicket('m2');createTicket('m3');save();location.hash='posteingang';render();toast('Demo zurückgesetzt.')}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.ct){S.customers[+t.dataset.ct].tier=t.value;save()}
+  else if(t.dataset.cs){S.customers[+t.dataset.cs].sla=Math.max(1,+t.value||1);save()}
+  else if(t.dataset.ai){S.ai[t.dataset.ai]=t.value;save();toast(TASKS.find(x=>x[0]===t.dataset.ai)[1]+': '+MODELS[t.value])}
+  else if(t.dataset.pv){S.privacy[t.dataset.pv]=t.checked;save();render()}
+});
+addEventListener('hashchange',render);
+render();
+}
+</script>
+</body>
+</html>
