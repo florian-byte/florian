@@ -24,6 +24,8 @@ Dann http://127.0.0.1:8000 öffnen.
 
 ## Mit echten Daten
 
+Für **Microsoft 365 und Atlassian Cloud** gibt es eine Schritt-für-Schritt-Anleitung: [EINRICHTUNG.md](EINRICHTUNG.md).
+
 1. Zuerst die Konfiguration anlegen:
 
 ```bash
@@ -35,7 +37,13 @@ cp regeln.example.yaml regeln.yaml
 ```
 
 2. In `.env` `LOTSE_DEMO=0` setzen und die Zugänge eintragen (siehe unten). In `regeln.yaml` Kunden, Stufen, Schlagwörter und Pflichtabschnitte anpassen.
-3. Einmal abrufen und prüfen, ob Fehler kommen:
+3. Verbindungen prüfen. Das liest nur und zeigt bei Fehlern die Ursache:
+
+```bash
+python -m lotse pruefen
+```
+
+Dann einmal abrufen:
 
 ```bash
 python -m lotse sync
@@ -64,7 +72,7 @@ Im Container liegen `lotse.db` und `regeln.yaml` unter `/daten`.
 | Was | Cloud | Selbst betrieben |
 |---|---|---|
 | Jira + Confluence | Eigenes Benutzerkonto (z. B. `support-bot`) mit Leserecht auf das Jira-Projekt und den Confluence-Bereich, dazu ein API-Token von id.atlassian.com → Sicherheit → API-Token | Personal Access Token dieses Kontos, `ATLASSIAN_DEPLOYMENT=datacenter` |
-| Postfach Microsoft 365 | App-Registrierung in Entra ID mit **Anwendungsberechtigung `Mail.Read`**, per Application Access Policy auf das Support-Postfach beschränken | – |
+| Postfach Microsoft 365 | App-Registrierung in Entra ID, Leserecht nur auf das Support-Postfach über die Exchange-Rolle „Application Mail.Read“ (siehe EINRICHTUNG.md) | – |
 | Postfach Gmail / andere | IMAP mit App-Passwort | IMAP |
 | Claude | API-Schlüssel aus der Claude Console (`ANTHROPIC_API_KEY`); lokal reicht auch `ant auth login` | – |
 | ChatGPT | `OPENAI_API_KEY` und `OPENAI_MODELL` | – |

@@ -1,7 +1,7 @@
 """Postfach lesen, ohne etwas zu verändern.
 
 IMAP: Ordner wird mit readonly geöffnet und mit BODY.PEEK gelesen, Mails bleiben ungelesen.
-Microsoft Graph: nur GET auf Nachrichten (App-Berechtigung Mail.Read genügt).
+Microsoft Graph: nur GET auf Nachrichten (Rolle „Application Mail.Read“, auf das Support-Postfach beschränkt).
 """
 from __future__ import annotations
 
@@ -58,17 +58,24 @@ def imap_mails(cfg: Config) -> Iterator[dict]:
                 yield parse_raw(msg[0][1])
 
 
+GRAPH = "https://graph.microsoft.com/v1.0"
+
+
+def graph_token(http: httpx.Client, cfg: Config) -> str:
+    r = http.post(
+        f"https://login.microsoftonline.com/{cfg.graph_tenant}/oauth2/v2.0/token",
+        data={"client_id": cfg.graph_client_id, "client_secret": cfg.graph_client_secret,
+              "scope": "https://graph.microsoft.com/.default", "grant_type": "client_credentials"},
+    )
+    r.raise_for_status()
+    return r.json()["access_token"]
+
+
 def graph_mails(cfg: Config, transport: httpx.BaseTransport | None = None) -> Iterator[dict]:
     with httpx.Client(timeout=30, transport=transport) as http:
-        tok = http.post(
-            f"https://login.microsoftonline.com/{cfg.graph_tenant}/oauth2/v2.0/token",
-            data={"client_id": cfg.graph_client_id, "client_secret": cfg.graph_client_secret,
-                  "scope": "https://graph.microsoft.com/.default", "grant_type": "client_credentials"},
-        )
-        tok.raise_for_status()
-        h = {"Authorization": f"Bearer {tok.json()['access_token']}", "Prefer": 'outlook.body-content-type="text"'}
+        h = {"Authorization": f"Bearer {graph_token(http, cfg)}", "Prefer": 'outlook.body-content-type="text"'}
         since = (datetime.now(timezone.utc) - timedelta(days=cfg.mail_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        url = (f"https://graph.microsoft.com/v1.0/users/{cfg.graph_mailbox}/mailFolders/inbox/messages"
+        url = (f"{GRAPH}/users/{cfg.graph_mailbox}/mailFolders/inbox/messages"
                f"?$top=50&$filter=receivedDateTime ge {since}&$orderby=receivedDateTime desc"
                "&$select=internetMessageId,from,subject,body,receivedDateTime")
         n = 0
