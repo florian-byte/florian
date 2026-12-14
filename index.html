@@ -288,6 +288,40 @@
         .feed .when { min-width: 0; white-space: normal; }
       }
 
+      /* ---------- Begriffe erklärt ---------- */
+      .term {
+        font: inherit; color: inherit; background: none; border: none; cursor: pointer;
+        padding: 0 1px; margin: 0; min-height: 0; line-height: inherit;
+        border-bottom: 2px dotted var(--primary); border-radius: 0;
+      }
+      .term::after {
+        content: "?"; display: inline-flex; align-items: center; justify-content: center;
+        width: 1.2em; height: 1.2em; margin-left: 4px; vertical-align: .05em;
+        border-radius: 50%; background: var(--primary); color: var(--primary-ink);
+        font-size: .8em; font-weight: 700; line-height: 1;
+      }
+      .term:hover { background: var(--surface-2); }
+      details.more ol { margin: 4px 0 0; padding-left: 24px; font-size: 1.05rem; }
+      details.more ol li { margin-bottom: 6px; }
+      .how-copy { margin: 10px 0 0; }
+      .sheet-backdrop { position: fixed; inset: 0; background: rgba(8, 20, 26, .55); z-index: 50; }
+      .sheet {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 51;
+        max-width: 640px; margin: 0 auto; max-height: 85vh; overflow: auto;
+        background: var(--surface); color: var(--ink);
+        border-radius: 22px 22px 0 0; border: 2px solid var(--border); border-bottom: none;
+        padding: 22px 22px calc(22px + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -8px 30px rgba(0,0,0,.25);
+      }
+      .sheet h3 { margin: 0 0 10px; font-size: 1.35rem; }
+      .sheet p { margin: 0 0 10px; font-size: 1.15rem; }
+      .sheet .example { color: var(--muted); }
+      .sheet .big-btn { margin-top: 8px; }
+      .glossary { margin: 0; }
+      .glossary dt { font-weight: 700; font-size: 1.15rem; padding-top: 14px; border-top: 1px solid var(--border); }
+      .glossary dt:first-child { border-top: none; padding-top: 0; }
+      .glossary dd { margin: 4px 0 14px; }
+      .glossary dd .example { display: block; color: var(--muted); font-size: 1.02rem; margin-top: 4px; }
       footer { color: var(--muted); font-size: 1rem; text-align: center; margin-top: 8px; }
       footer .footer-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 14px; }
     </style>
@@ -317,6 +351,7 @@
           <a href="#pruefen">Nachricht prüfen</a>
           <a href="#anruf">Seltsamer Anruf?</a>
           <a href="#notfall">Schon etwas passiert?</a>
+          <a href="#woerter">Wörter erklärt</a>
         </nav>
 
         <!-- ============ PRÜFEN ============ -->
@@ -329,14 +364,14 @@
           <div class="privacy-box">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
             <div>
-              <p><strong>Ihre Nachricht bleibt auf diesem Gerät.</strong> Die Prüfung läuft direkt hier im Browser. Nichts wird verschickt oder gespeichert. Ihre Familie sieht nur dann ein Ergebnis, wenn Sie es selbst teilen.</p>
+              <p><strong>Ihre Nachricht bleibt bei Ihnen.</strong> Die Prüfung passiert direkt hier auf Ihrem Handy oder Computer. Nichts wird verschickt oder gespeichert. Ihre Familie sieht nur dann ein Ergebnis, wenn Sie es selbst teilen.</p>
               <details class="more">
                 <summary>Genauer erklärt</summary>
                 <ul>
                   <li><strong>Der Text Ihrer Nachricht</strong> wird nicht gespeichert und nicht weitergegeben. Wenn Sie die Seite schliessen, ist er weg.</li>
                   <li><strong>Wenn Sie ein Ergebnis teilen,</strong> sieht Ihre Familie nur: die Ampelfarbe, die Uhrzeit und die Art der Nachricht (zum Beispiel «Paket-Nachricht»). Nie den Text.</li>
                   <li><strong>Sie bestimmen, mit wem Sie teilen.</strong> Sie können das Teilen jederzeit beenden. Dann werden alle geteilten Ergebnisse bei Ihrer Familie gelöscht.</li>
-                  <li><strong>Ein Foto</strong> wird nur auf Ihrem Bildschirm angezeigt. Es wird nicht hochgeladen.</li>
+                  <li><strong>Ein Foto</strong> wird nur auf Ihrem Bildschirm angezeigt. Es wird nicht verschickt.</li>
                   <li><strong>Wichtig:</strong> GuardianAI erkennt typische Warnzeichen, aber nicht jeden Betrug. Im Zweifel fragen Sie immer nach.</li>
                 </ul>
               </details>
@@ -353,7 +388,7 @@
               <button type="button" class="mode-btn" id="mode-foto" aria-pressed="false">
                 <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                 Brief oder Bild
-                <small>Selbst-Check mit 3 Fragen</small>
+                <small>3 einfache Fragen beantworten</small>
               </button>
             </div>
 
@@ -361,7 +396,17 @@
             <div id="panel-link">
               <label class="field-label" for="check-input">Fügen Sie hier die verdächtige Nachricht ein:</label>
               <textarea id="check-input" placeholder="Zum Beispiel den ganzen Text der SMS oder E-Mail …"></textarea>
-              <p class="hint">Tippen Sie in der Nachricht lange auf den Text, wählen Sie «Kopieren» und tippen Sie dann lange in dieses Feld und wählen «Einfügen». Den Link in der Nachricht bitte <strong>nicht</strong> antippen.</p>
+              <details class="more how-copy">
+                <summary>Wie bekomme ich die Nachricht hier hinein?</summary>
+                <ol>
+                  <li>Öffnen Sie die verdächtige Nachricht.</li>
+                  <li>Drücken Sie mit dem Finger <strong>lange</strong> auf den Text, bis ein kleines Menü erscheint.</li>
+                  <li>Tippen Sie auf <strong>«Kopieren»</strong>. Das Handy merkt sich jetzt den Text.</li>
+                  <li>Kommen Sie hierher zurück und drücken Sie lange in das Feld oben.</li>
+                  <li>Tippen Sie auf <strong>«Einfügen»</strong>. Jetzt steht der Text im Feld.</li>
+                </ol>
+              </details>
+              <p class="hint">Wichtig: Den <button type="button" class="term" data-term="link">Link</button> in der Nachricht bitte <strong>nicht</strong> antippen.</p>
 
               <button type="button" class="big-btn" id="analyze-btn">
                 <svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 7 9v13c0 11 7.2 19.4 17 23 9.8-3.6 17-12 17-23V9L24 3z" fill="currentColor" opacity=".35"/><path d="M16.5 24.5 22 30l10.5-11" stroke="currentColor" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -397,7 +442,7 @@
             <div id="panel-foto" class="hidden">
               <div class="dropzone">
                 <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>
-                <p>Machen Sie ein Foto vom Brief oder ein Bildschirmfoto der Nachricht. Sie sehen es dann hier gross – und beantworten 3 kurze Fragen dazu.</p>
+                <p>Machen Sie ein Foto vom Brief oder ein <button type="button" class="term" data-term="bildschirmfoto">Bildschirmfoto</button> der Nachricht. Sie sehen es dann hier gross – und beantworten 3 kurze Fragen dazu.</p>
                 <input type="file" id="photo-input" accept="image/*" />
                 <label class="file-label" for="photo-input">Foto auswählen</label>
                 <p class="hint" style="margin-top:14px;">Kein Foto zur Hand? <button type="button" class="link-btn" id="demo-photo-btn">Beispiel ansehen</button></p>
@@ -418,7 +463,7 @@
                 <h3>Drei kurze Fragen zum Bild</h3>
                 <p class="hint" style="margin-top:0;">GuardianAI kann das Bild noch nicht selbst lesen. Schauen Sie es sich an. Wenn Sie unsicher sind, wählen Sie «Weiss nicht» – das ist völlig in Ordnung.</p>
                 <div class="q-block" data-q="0">
-                  <p>1. Werden Sie nach Passwort, PIN, Code oder Kartennummer gefragt?</p>
+                  <p>1. Werden Sie nach <button type="button" class="term" data-term="passwort">Passwort</button>, <button type="button" class="term" data-term="pin">PIN</button>, <button type="button" class="term" data-term="code">Code</button> oder Kartennummer gefragt?</p>
                   <div class="q-answers">
                     <button type="button" class="q-btn" data-val="ja" aria-pressed="false">Ja</button>
                     <button type="button" class="q-btn" data-val="nein" aria-pressed="false">Nein</button>
@@ -434,7 +479,7 @@
                   </div>
                 </div>
                 <div class="q-block" data-q="2">
-                  <p>3. Haben Sie diese Nachricht erwartet – von jemandem, den Sie kennen?</p>
+                  <p>3. Haben Sie diese Nachricht erwartet – von jemandem, den Sie kennen? (Der <button type="button" class="term" data-term="absender">Absender</button> ist Ihnen bekannt.)</p>
                   <div class="q-answers">
                     <button type="button" class="q-btn" data-val="nein" aria-pressed="false">Ja, erwartet</button>
                     <button type="button" class="q-btn" data-val="ja" aria-pressed="false">Nein</button>
@@ -472,6 +517,18 @@
           </div>
         </section>
 
+        <!-- ============ WÖRTER ============ -->
+        <section id="woerter" aria-labelledby="h-woerter">
+          <h2 id="h-woerter">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+            Wörter einfach erklärt
+          </h2>
+          <p class="section-intro">Unterstrichene Wörter mit Fragezeichen, wie <button type="button" class="term" data-term="link">Link</button>, können Sie überall auf dieser Seite antippen. Dann erscheint eine kurze Erklärung. Hier finden Sie alle auf einen Blick.</p>
+          <div class="card">
+            <dl class="glossary" id="glossary"></dl>
+          </div>
+        </section>
+
         <!-- ============ REGELN ============ -->
         <section aria-labelledby="h-regeln">
           <h2 id="h-regeln">
@@ -482,9 +539,9 @@
           <div class="card">
             <ol class="rules">
               <li><span class="n" aria-hidden="true">1</span><p><strong>Keine Eile.</strong> Echte Banken und Behörden setzen Sie nie unter Zeitdruck. Betrüger schon.</p></li>
-              <li><span class="n" aria-hidden="true">2</span><p><strong>Nie Passwort, PIN oder Code weitergeben.</strong> Keine Bank fragt per SMS, E-Mail oder Telefon danach – auch nicht nach Ihrer Kartennummer.</p></li>
-              <li><span class="n" aria-hidden="true">3</span><p><strong>Links nicht antippen.</strong> Öffnen Sie die App oder Webseite Ihrer Bank immer selbst – nie über einen Link aus einer Nachricht.</p></li>
-              <li><span class="n" aria-hidden="true">4</span><p><strong>Absender genau ansehen.</strong> Betrüger nutzen fast echte Namen, zum Beispiel «postfinance-sicher» statt der echten Adresse Ihrer Bank.</p></li>
+              <li><span class="n" aria-hidden="true">2</span><p><strong>Nie <button type="button" class="term" data-term="passwort">Passwort</button>, <button type="button" class="term" data-term="pin">PIN</button> oder <button type="button" class="term" data-term="code">Code</button> weitergeben.</strong> Keine Bank fragt per SMS, E-Mail oder Telefon danach – auch nicht nach Ihrer Kartennummer.</p></li>
+              <li><span class="n" aria-hidden="true">3</span><p><strong><button type="button" class="term" data-term="link">Links</button> nicht antippen.</strong> Öffnen Sie die <button type="button" class="term" data-term="app">App</button> oder Internetseite Ihrer Bank immer selbst – nie über einen Link aus einer Nachricht.</p></li>
+              <li><span class="n" aria-hidden="true">4</span><p><strong><button type="button" class="term" data-term="absender">Absender</button> genau ansehen.</strong> Betrüger nutzen fast echte Namen, zum Beispiel «postfinance-sicher» statt der echten <button type="button" class="term" data-term="adresse">Internet-Adresse</button> Ihrer Bank.</p></li>
               <li><span class="n" aria-hidden="true">5</span><p><strong>Im Zweifel: selbst anrufen.</strong> Nehmen Sie die Nummer von Ihrer Karte oder einem echten Brief – nie die Nummer aus der verdächtigen Nachricht.</p></li>
               <li><span class="n" aria-hidden="true">6</span><p><strong>Darüber reden ist klug.</strong> Fragen Sie jemanden aus der Familie. Niemand muss das alleine entscheiden.</p></li>
             </ol>
@@ -498,13 +555,13 @@
             <ol>
               <li><strong>Bleiben Sie ruhig.</strong> Brechen Sie jeden Kontakt mit dem Betrüger ab – nicht antworten, nicht zurückrufen.</li>
               <li><strong>Rufen Sie sofort Ihre Bank an</strong> und lassen Sie Karte und Konto sperren. Die Nummer steht auf der Rückseite Ihrer Karte.</li>
-              <li><strong>Ändern Sie Ihre Passwörter</strong> – zuerst E-Mail und E-Banking. Am besten zusammen mit jemandem aus der Familie.</li>
-              <li><strong>Erstatten Sie Anzeige</strong> bei Ihrem Polizeiposten. Sie können den Betrug auch beim Bundesamt für Cybersicherheit (BACS) melden: <a href="https://www.ncsc.admin.ch/" rel="noopener">ncsc.admin.ch</a>, dort auf «Melden».</li>
+              <li><strong>Ändern Sie Ihre <button type="button" class="term" data-term="passwort">Passwörter</button></strong> – zuerst für E-Mail und <button type="button" class="term" data-term="ebanking">E-Banking</button>. Am besten zusammen mit jemandem aus der Familie.</li>
+              <li><strong>Erstatten Sie Anzeige</strong> bei Ihrem Polizeiposten. Sie können den Betrug auch der Meldestelle des Bundes für Internet-Betrug melden (Bundesamt für Cybersicherheit, BACS): <a href="https://www.ncsc.admin.ch/" rel="noopener">ncsc.admin.ch</a>, dort auf «Melden».</li>
               <li><strong>Sprechen Sie mit Ihrer Familie.</strong> Das ist kein Grund, sich zu schämen – Betrüger sind Profis und täuschen jeden Tag viele Menschen.</li>
             </ol>
             <a class="big-btn danger" href="tel:117">Bei akuter Gefahr: Polizei 117</a>
             <button type="button" class="big-btn secondary" id="call-family-btn">Lena anrufen (Ihre Tochter)</button>
-            <p class="hint hidden" id="call-family-note">Im Prototyp wird hier Lenas Nummer gewählt. In der echten App tragen Sie dafür eine Vertrauensperson ein.</p>
+            <p class="hint hidden" id="call-family-note">In dieser Test-Version wird hier noch nicht angerufen. Später wird hier Lenas Nummer gewählt. In der echten App tragen Sie dafür eine Vertrauensperson ein.</p>
           </div>
         </section>
       </main>
@@ -530,7 +587,7 @@
             <strong>Anna hat eine Betrugs-Nachricht erkannt und mit Ihnen geteilt</strong>
             <p id="family-alert-text">Rufen Sie kurz an – nicht um zu kontrollieren, sondern um zu loben und zu fragen, ob alles in Ordnung ist.</p>
             <button type="button" class="big-btn" id="call-anna-btn" style="margin-top:12px;">Anna anrufen</button>
-            <p class="hint hidden" id="call-anna-note">Im Prototyp wird hier Annas Nummer gewählt.</p>
+            <p class="hint hidden" id="call-anna-note">In dieser Test-Version wird hier noch nicht angerufen.</p>
           </div>
 
           <div class="card" style="margin-bottom:18px;">
@@ -590,8 +647,17 @@
           <button type="button" class="small-btn" id="to-family">Für Angehörige: Familien-Ansicht</button>
           <button type="button" class="small-btn" id="theme-toggle" aria-pressed="false">Dunkle Ansicht</button>
         </div>
-        GuardianAI · Prototyp 2 zum Ausprobieren. Die Prüfung erkennt typische Warnzeichen, aber nicht jeden Betrug.
+        GuardianAI · Test-Version zum Ausprobieren. Die Prüfung erkennt typische Warnzeichen, aber nicht jeden Betrug.
       </footer>
+    </div>
+
+    <div class="sheet-backdrop hidden" id="sheet-backdrop"></div>
+    <div class="sheet hidden" id="term-sheet" role="dialog" aria-modal="true" aria-labelledby="term-title">
+      <h3 id="term-title"></h3>
+      <p id="term-text"></p>
+      <p class="example" id="term-example"></p>
+      <button type="button" class="big-btn" id="term-close">Verstanden</button>
+      <button type="button" class="big-btn secondary" id="term-all">Alle Wörter ansehen</button>
     </div>
 
     <script>
@@ -639,6 +705,78 @@
         });
         document.getElementById("call-family-btn").addEventListener("click", function () {
           document.getElementById("call-family-note").classList.remove("hidden");
+        });
+
+        /* ---------- Wörter erklärt ---------- */
+        var GLOSSARY = {
+          link: { word: "Link", text: "Eine Internet-Adresse in einer Nachricht, meist blau oder unterstrichen. Wenn man darauf tippt, öffnet sich eine Internetseite.", example: "Betrüger schicken Links zu gefälschten Seiten, die genau wie Ihre Bank aussehen." },
+          adresse: { word: "Internet-Adresse", text: "Der Name einer Internetseite, zum Beispiel «postfinance.ch». Er steht oft in einem Link.", example: "Betrüger benutzen Adressen, die fast gleich aussehen, zum Beispiel «postfinance-sicher.xyz»." },
+          app: { word: "App", text: "Ein Programm auf dem Handy, zum Beispiel die App Ihrer Bank oder WhatsApp. Sie öffnen es über ein kleines Bild auf dem Bildschirm.", example: "Öffnen Sie die App Ihrer Bank immer selbst – nie über einen Link." },
+          passwort: { word: "Passwort", text: "Ein geheimes Wort, mit dem Sie sich anmelden, zum Beispiel beim E-Banking oder bei Ihrer E-Mail.", example: "Nur Sie dürfen es kennen. Keine Bank fragt danach." },
+          pin: { word: "PIN", text: "Eine geheime Zahl, zum Beispiel für Ihre Bankkarte, Ihr Handy oder TWINT.", example: "Geben Sie Ihre PIN nie weiter – auch nicht der Bank oder der Polizei." },
+          code: { word: "Code", text: "Eine Zahl, die Ihnen die Bank per SMS oder in der App schickt, damit Sie eine Anmeldung oder Zahlung bestätigen.", example: "Wer Sie nach diesem Code fragt, will an Ihr Geld. Echte Banken fragen nie danach." },
+          ebanking: { word: "E-Banking", text: "Ihr Bankkonto im Internet oder in der App Ihrer Bank. Dort sieht man das Geld auf dem Konto und kann Rechnungen bezahlen.", example: "Melden Sie sich nur über die App oder die Adresse an, die Ihnen die Bank gegeben hat." },
+          absender: { word: "Absender", text: "Wer die Nachricht geschickt hat: eine Telefonnummer, ein Name oder eine E-Mail-Adresse.", example: "Ein Absender kann gefälscht sein. Auch wenn «PostFinance» oder «Mami» dasteht, kann die Nachricht von Betrügern kommen." },
+          bildschirmfoto: { word: "Bildschirmfoto", text: "Ein Foto von dem, was gerade auf Ihrem Handy zu sehen ist. Auf Englisch: «Screenshot».", example: "Auf vielen Handys drückt man dafür zwei Knöpfe am Rand gleichzeitig. Fragen Sie im Zweifel jemanden aus der Familie." },
+          phishing: { word: "Phishing", text: "Das englische Wort für Betrugs-Nachrichten, die an Ihre Passwörter oder Ihr Geld wollen. Man hört es oft in den Nachrichten.", example: "Es kommt vom englischen «fishing» – Betrüger «fischen» nach Ihren Daten." }
+        };
+
+        var glossaryEl = document.getElementById("glossary");
+        Object.keys(GLOSSARY).forEach(function (key) {
+          var g = GLOSSARY[key];
+          var dt = document.createElement("dt");
+          dt.id = "wort-" + key;
+          dt.textContent = g.word;
+          var dd = document.createElement("dd");
+          dd.textContent = g.text;
+          var ex = document.createElement("span");
+          ex.className = "example";
+          ex.textContent = g.example;
+          dd.appendChild(ex);
+          glossaryEl.appendChild(dt);
+          glossaryEl.appendChild(dd);
+        });
+
+        var sheet = document.getElementById("term-sheet");
+        var backdrop = document.getElementById("sheet-backdrop");
+        var lastTerm = null;
+        function openTerm(key, trigger) {
+          var g = GLOSSARY[key];
+          if (!g) return;
+          lastTerm = trigger || null;
+          document.getElementById("term-title").textContent = "Was heisst «" + g.word + "»?";
+          document.getElementById("term-text").textContent = g.text;
+          document.getElementById("term-example").textContent = g.example;
+          sheet.classList.remove("hidden");
+          backdrop.classList.remove("hidden");
+          document.getElementById("term-close").focus();
+        }
+        function closeTerm(returnFocus) {
+          sheet.classList.add("hidden");
+          backdrop.classList.add("hidden");
+          if (returnFocus !== false && lastTerm) lastTerm.focus();
+        }
+        document.addEventListener("click", function (ev) {
+          var t = ev.target.closest && ev.target.closest("button.term");
+          if (t) openTerm(t.getAttribute("data-term"), t);
+        });
+        document.getElementById("term-close").addEventListener("click", function () { closeTerm(); });
+        backdrop.addEventListener("click", function () { closeTerm(); });
+        document.getElementById("term-all").addEventListener("click", function () {
+          closeTerm(false);
+          var h = document.getElementById("h-woerter");
+          h.setAttribute("tabindex", "-1");
+          h.scrollIntoView({ behavior: "smooth", block: "start" });
+          h.focus({ preventScroll: true });
+        });
+        document.addEventListener("keydown", function (ev) {
+          if (sheet.classList.contains("hidden")) return;
+          if (ev.key === "Escape") { closeTerm(); return; }
+          if (ev.key === "Tab") {
+            var f = [document.getElementById("term-close"), document.getElementById("term-all")];
+            if (ev.shiftKey && document.activeElement === f[0]) { ev.preventDefault(); f[1].focus(); }
+            else if (!ev.shiftKey && document.activeElement === f[1]) { ev.preventDefault(); f[0].focus(); }
+          }
         });
 
         /* ---------- Prüfart ---------- */
@@ -740,12 +878,12 @@
             hosts.push(host);
             if (isOfficial(host)) return;
             unknownLink = true;
-            if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) add(35, "Der Link führt zu einer blossen Zahlen-Adresse statt zu einer echten Firma.");
-            if (/^https?:\/\/[^\/]*@/i.test(u)) add(30, "Der Link versteckt die echte Zieladresse (mit einem «@»-Zeichen).");
-            if (host.split(".").some(function (p) { return p.indexOf("xn--") === 0; })) add(25, "Der Link enthält versteckte Sonderzeichen.");
-            if (SHORTENERS.indexOf(host) !== -1) add(20, "Der Link ist verkürzt – man sieht nicht, wohin er wirklich führt.");
-            BAD_TLDS.forEach(function (tld) { if (host.endsWith(tld)) add(20, "Die Endung der Adresse («" + tld + "») wird oft für Betrugsseiten benutzt."); });
-            if ((host.match(/-/g) || []).length >= 2) add(15, "Die Adresse «" + host + "» sieht nicht aus wie eine echte Firmenadresse.");
+            if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) add(35, "Der Link führt nicht zu einem Firmennamen, sondern nur zu einer Zahlenreihe. Das machen echte Firmen nicht.");
+            if (/^https?:\/\/[^\/]*@/i.test(u)) add(30, "Der Link ist so gebaut, dass er eine falsche Adresse vortäuscht.");
+            if (host.split(".").some(function (p) { return p.indexOf("xn--") === 0; })) add(25, "Die Internet-Adresse enthält Zeichen, die nur wie normale Buchstaben aussehen. Das ist ein Trick, damit sie echt wirkt.");
+            if (SHORTENERS.indexOf(host) !== -1) add(20, "Der Link ist abgekürzt. Man sieht nicht, wohin er wirklich führt.");
+            BAD_TLDS.forEach(function (tld) { if (host.endsWith(tld)) add(20, "Die Internet-Adresse endet auf «" + tld + "». Solche Adressen werden oft für Betrug benutzt."); });
+            if ((host.match(/-/g) || []).length >= 2) add(15, "Die Internet-Adresse «" + host + "» sieht nicht aus wie die einer echten Firma.");
           });
 
           BRANDS.forEach(function (brand) {
@@ -756,12 +894,12 @@
               var hasBrand = brand.words.some(function (w) { return parts.indexOf(w.replace(/[ .]/g, "")) !== -1 || (w.length >= 5 && h.indexOf(w.replace(/ /g, "")) !== -1); });
               return hasBrand && !isOfficial(h);
             });
-            if (fake.length) add(45, "Der Link führt zu «" + fake[0] + "» – das ist nicht die echte Adresse von " + brand.name + ".");
+            if (fake.length) add(45, "Der Link führt zu «" + fake[0] + "» – das ist nicht die echte Internet-Adresse von " + brand.name + ".");
           });
 
           if (anyWord(text, URGENCY)) add(12, "Die Nachricht setzt Sie unter Zeitdruck.");
           if (anyWord(text, THREATS)) add(18, "Die Nachricht droht Ihnen, zum Beispiel mit einer Sperrung.");
-          if (anyWord(text, CREDENTIALS)) add(30, "Sie werden nach geheimen Daten wie Passwort, PIN oder Kartennummer gefragt. Das macht keine echte Bank.");
+          if (anyWord(text, CREDENTIALS)) add(30, "Sie werden nach Geheimem gefragt, zum Beispiel Passwort, PIN (Geheimzahl) oder Kartennummer. Das macht keine echte Bank.");
           if (anyWord(text, PRIZES)) add(20, "Ihnen wird ein Gewinn versprochen, obwohl Sie an nichts teilgenommen haben.");
 
           var newNumber = hasWord(text, "neue nummer") || hasWord(text, "nouveau numéro") || hasWord(text, "nuovo numero");
@@ -784,12 +922,12 @@
             add(35, "Sie sollen eine Nummer aus der Nachricht anrufen. Betrüger geben sich am Telefon als Bank aus.");
           }
           if (hasWord(text, "lieber kunde") || hasWord(text, "liebe kundin") || hasWord(text, "sehr geehrte damen und herren")) {
-            add(8, "Die Anrede ist unpersönlich. Ihre echte Bank kennt Ihren Namen.");
+            add(8, "Sie werden nicht mit Ihrem Namen angesprochen. Ihre echte Bank kennt Ihren Namen.");
           }
 
           /* Ein Link von unbekannter Adresse ist nie «grün». */
           if (unknownLink && score < 18) {
-            add(18, "Die Nachricht enthält einen Link. Öffnen Sie Links aus Nachrichten nie – gehen Sie selbst auf die Webseite oder in die App.");
+            add(18, "Die Nachricht enthält einen Link (eine Internet-Adresse zum Antippen). Tippen Sie solche Links nie an – öffnen Sie die Internetseite oder App lieber selbst.");
           }
           /* Die wichtigsten Warnzeichen zuerst, höchstens drei. */
           var top = reasons.map(function (r, i) { return { text: r.text, points: r.points, i: i }; })
@@ -975,19 +1113,19 @@
                 "Nach Ihren Antworten hat diese Nachricht deutliche Warnzeichen.",
                 reasons,
                 ["Tippen Sie nichts an und geben Sie keine Daten ein.", "Löschen Sie die Nachricht oder legen Sie den Brief weg.", "Wenn Sie unsicher sind: Rufen Sie die echte Firma über die Nummer auf Ihrer Karte an."],
-                "Foto-Selbst-Check");
+                "Foto-Prüfung");
             } else if (yes === 1 || unsure > 0) {
               showResult("warn", "Vorsicht – bitte nachfragen",
                 "Das muss kein Betrug sein. Reagieren Sie aber erst, wenn Sie nachgefragt haben.",
                 reasons,
                 ["Geben Sie auf keinen Fall Passwort, PIN oder Kartendaten ein.", "Zeigen Sie das Bild jemandem aus Ihrer Familie.", "Rufen Sie den Absender über eine Nummer an, die Sie schon kennen."],
-                "Foto-Selbst-Check");
+                "Foto-Prüfung");
             } else {
               showResult("safe", "Keine bekannten Warnzeichen gefunden",
                 "Nach Ihren Antworten sehen wir keine typischen Warnzeichen.",
                 ["Sie werden nicht nach geheimen Daten gefragt.", "Kein Zeitdruck und keine Drohung.", "Sie haben die Nachricht erwartet."],
                 ["Geben Sie Passwörter und PINs trotzdem nie über Nachrichten oder Briefe weiter."],
-                "Foto-Selbst-Check");
+                "Foto-Prüfung");
             }
           });
         });
