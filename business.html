@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>GuardianAI Business – Test-Version</title>
+    <style>
+      :root {
+        --bg: #eef2f6;
+        --surface: #ffffff;
+        --surface-2: #e6edf3;
+        --ink: #13212c;
+        --muted: #44586a;
+        --border: #cbd7e1;
+        --primary: #1c4e80;
+        --primary-dark: #143a60;
+        --primary-ink: #ffffff;
+        --safe: #146c43;
+        --safe-bg: #dff3e7;
+        --warn: #8a5a00;
+        --warn-bg: #fdeed0;
+        --danger: #a61c14;
+        --danger-bg: #fbe3e0;
+        --focus: #b3540a;
+        --radius: 16px;
+      }
+      * { box-sizing: border-box; }
+      html { font-size: 16px; scroll-behavior: smooth; }
+      html.large-text { font-size: 19px; }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        * { animation: none !important; transition: none !important; }
+      }
+      body {
+        margin: 0; background: var(--bg); color: var(--ink);
+        font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+        font-size: 1.0625rem; line-height: 1.5;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      .wrap { max-width: 1100px; margin: 0 auto; padding: 18px 18px 56px; }
+      a { color: var(--primary); }
+      :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+      .hidden { display: none !important; }
+      h1 { font-size: clamp(1.6rem, 4.5vw, 2.1rem); line-height: 1.15; margin: 0 0 4px; }
+      h2 { font-size: 1.25rem; margin: 0 0 10px; }
+      h3 { font-size: 1.08rem; margin: 0 0 8px; }
+      p { margin: 0 0 10px; }
+      .muted { color: var(--muted); }
+      .hint { color: var(--muted); font-size: .95rem; margin: 8px 0 0; }
+
+      /* ---------- Kopf ---------- */
+      .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 18px; }
+      .brand { display: flex; align-items: center; gap: 10px; }
+      .brand-name { font-weight: 700; font-size: 1.2rem; }
+      .brand-name span { color: var(--primary); }
+      .brand-sub { color: var(--muted); font-size: .9rem; }
+      .top-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+      .seg { display: flex; border: 2px solid var(--border); border-radius: 999px; overflow: hidden; background: var(--surface); }
+      .seg button { font: inherit; font-size: .95rem; font-weight: 700; min-height: 44px; padding: 8px 16px; border: none; background: transparent; color: var(--ink); cursor: pointer; }
+      .seg button[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); }
+      .demo-note { display: inline-block; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 3px 12px; font-size: .9rem; color: var(--muted); margin-bottom: 14px; }
+
+      /* ---------- Bausteine ---------- */
+      .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+      .grid { display: grid; gap: 16px; }
+      @media (min-width: 900px) { .grid.two { grid-template-columns: 1fr 1fr; } .span-2 { grid-column: 1 / -1; } }
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        min-height: 46px; padding: 8px 18px; border-radius: 10px; cursor: pointer;
+        font: inherit; font-weight: 700; font-size: 1rem; text-decoration: none; text-align: center;
+        background: var(--primary); color: var(--primary-ink); border: 2px solid var(--primary);
+      }
+      .btn:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+      .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--border); }
+      .btn.secondary:hover { border-color: var(--primary); }
+      .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+      .btn.block { width: 100%; }
+      .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      .pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 2px 10px; font-size: .88rem; font-weight: 700; white-space: nowrap; }
+      .pill.ok { background: var(--safe-bg); color: var(--safe); }
+      .pill.warn { background: var(--warn-bg); color: var(--warn); }
+      .pill.bad { background: var(--danger-bg); color: var(--danger); }
+      .pill.info { background: var(--surface-2); color: var(--muted); }
+      .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; display: inline-block; }
+      .dot.ok { background: #1d8a4e; } .dot.warn { background: #e8a100; } .dot.bad { background: #c1271b; } .dot.unknown { background: #8a94a3; }
+      .link-btn { font: inherit; background: none; border: none; padding: 4px 0; color: var(--primary); text-decoration: underline; cursor: pointer; min-height: 40px; }
+
+      /* ---------- Mitarbeiter: Kopf & Notfall-Knopf ---------- */
+      .who { color: var(--muted); margin-bottom: 16px; }
+      .isolated-banner {
+        display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between;
+        background: var(--danger-bg); border: 2px solid var(--danger); border-radius: 12px; padding: 12px 16px; margin-bottom: 16px;
+      }
+      .sos-btn {
+        display: flex; align-items: center; gap: 16px; width: 100%; min-height: 96px; margin-bottom: 18px;
+        padding: 16px 20px; text-align: left; cursor: pointer; font: inherit;
+        background: #c1271b; color: #fff; border: none; border-radius: 18px; box-shadow: 0 5px 0 #861a12;
+      }
+      .sos-btn:hover { background: #ad2217; }
+      .sos-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #861a12; }
+      .sos-title { display: block; font-size: 1.5rem; font-weight: 700; line-height: 1.15; }
+      .sos-sub { display: block; font-size: 1rem; margin-top: 3px; }
+
+      /* ---------- Gerätezustand ---------- */
+      .health-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+      .checks { list-style: none; margin: 0; padding: 0; }
+      .checks li { display: grid; grid-template-columns: 22px 1fr auto; gap: 4px 12px; align-items: start; padding: 11px 0; border-top: 1px solid var(--border); }
+      .checks li:first-child { border-top: none; }
+      .checks .dot { margin-top: 6px; }
+      .checks .label { font-weight: 700; }
+      .checks .detail { color: var(--muted); font-size: .95rem; }
+      .checks .action { align-self: center; }
+      .checks .action .btn { min-height: 40px; padding: 6px 14px; font-size: .92rem; }
+      .checks .more { grid-column: 2 / -1; background: var(--surface-2); border-radius: 10px; padding: 10px 14px; font-size: .95rem; }
+      .checks .more ol { margin: 0; padding-left: 20px; }
+
+      /* ---------- Prüfen ---------- */
+      textarea {
+        width: 100%; min-height: 110px; resize: vertical; font: inherit; color: var(--ink);
+        background: var(--surface); border: 2px solid var(--border); border-radius: 10px; padding: 12px;
+      }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .chip { font: inherit; font-size: .88rem; min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+      .chip:hover { border-color: var(--primary); }
+      #b-result { display: none; margin-top: 14px; border: 2px solid; border-radius: 12px; padding: 14px 16px; }
+      #b-result:focus { outline: none; }
+      #b-result.safe { background: var(--safe-bg); border-color: var(--safe); }
+      #b-result.warn { background: var(--warn-bg); border-color: var(--warn); }
+      #b-result.danger { background: var(--danger-bg); border-color: var(--danger); }
+      #b-result .verdict { display: flex; align-items: center; gap: 10px; font-size: 1.2rem; font-weight: 700; margin-bottom: 6px; }
+      #b-result ul { margin: 4px 0 8px; padding-left: 20px; }
+      #b-result li { margin-bottom: 4px; }
+
+      /* ---------- Warnungen & Hilfe ---------- */
+      .alerts { list-style: none; margin: 0; padding: 0; }
+      .alerts li { padding: 10px 0; border-top: 1px solid var(--border); }
+      .alerts li:first-child { border-top: none; padding-top: 0; }
+      .alerts strong { display: block; }
+      .alerts .tag { font-size: .8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: .4px; }
+      .faq { display: grid; gap: 8px; }
+      .faq-q { text-align: left; justify-content: flex-start; font-weight: 600; }
+      .faq-a { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; }
+      .faq-a p:last-child { margin-bottom: 0; }
+
+      /* ---------- Notfall (Mitarbeiter) ---------- */
+      .incident-head { border: 2px solid var(--danger); background: var(--surface); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+      .steps { list-style: none; margin: 12px 0 0; padding: 0; }
+      .steps li { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; animation: pop .4s ease-out both; }
+      .steps li:nth-child(2) { animation-delay: .4s; } .steps li:nth-child(3) { animation-delay: .8s; } .steps li:nth-child(4) { animation-delay: 1.2s; }
+      @keyframes pop { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+      .tick { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #1d8a4e; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+      .tick.busy { background: var(--primary); }
+      .bar { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 6px; max-width: 360px; }
+      .bar i { display: block; height: 100%; width: 0; background: var(--primary); transition: width .3s linear; }
+      .what-grid { display: grid; gap: 8px; }
+      @media (min-width: 700px) { .what-grid { grid-template-columns: 1fr 1fr; } }
+      .what-btn[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+      .rules-list { margin: 0; padding-left: 22px; }
+      .rules-list li { margin-bottom: 8px; }
+      .locked-note { background: var(--surface-2); border-radius: 10px; padding: 10px 14px; font-size: .95rem; color: var(--muted); }
+
+      /* ---------- IT-Partner ---------- */
+      .incident-alert { background: var(--danger-bg); border: 3px solid var(--danger); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 16px; }
+      .incident-alert h2 { color: var(--danger); margin-bottom: 4px; }
+      .incident-facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; margin: 8px 0; font-size: .97rem; }
+      .incident-facts dt { font-weight: 700; }
+      .incident-facts dd { margin: 0; }
+      .customers { display: grid; gap: 10px; }
+      @media (min-width: 760px) { .customers { grid-template-columns: repeat(3, 1fr); } }
+      .customer { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: var(--surface); }
+      .customer.active { border: 2px solid var(--primary); }
+      .customer .name { font-weight: 700; }
+      .customer .counts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+      .table-wrap { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; font-size: .95rem; min-width: 760px; }
+      th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+      th { font-size: .85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; }
+      tr.isolated td { background: var(--danger-bg); }
+      .checklist { list-style: none; margin: 0; padding: 0; }
+      .checklist li { padding: 8px 0; border-top: 1px solid var(--border); }
+      .checklist li:first-child { border-top: none; }
+      .checklist label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+      .checklist input { width: 20px; height: 20px; margin-top: 3px; flex: none; }
+      .confirm { background: var(--danger-bg); border: 2px solid var(--danger); border-radius: 12px; padding: 14px 16px; margin-top: 12px; }
+      .feed { list-style: none; margin: 0; padding: 0; }
+      .feed li { display: flex; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); font-size: .97rem; }
+      .feed li:first-child { border-top: none; }
+      .feed .when { color: var(--muted); white-space: nowrap; min-width: 92px; }
+      .tech { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85rem; color: var(--muted); }
+
+      /* ---------- Einrichtung ---------- */
+      .setup-grid { display: grid; gap: 16px; }
+      @media (min-width: 960px) { .setup-grid { grid-template-columns: 1.4fr 1fr; align-items: start; } .setup-summary { position: sticky; top: 12px; } }
+      fieldset { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px 14px; margin: 0 0 12px; background: var(--surface); }
+      legend { font-weight: 700; padding: 0 6px; }
+      .opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+      .opt { position: relative; }
+      .opt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+      .opt span { display: inline-flex; align-items: center; min-height: 42px; padding: 6px 14px; border: 2px solid var(--border); border-radius: 999px; background: var(--surface); cursor: pointer; font-weight: 600; }
+      .opt input:checked + span { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+      .opt input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+      .field-note { color: var(--muted); font-size: .93rem; margin: 8px 0 0; }
+      .field-note.gap { color: var(--danger); font-weight: 600; }
+      .text-fields { display: grid; gap: 10px; }
+      @media (min-width: 600px) { .text-fields { grid-template-columns: 1fr 1fr; } }
+      .text-fields label { display: block; font-weight: 600; font-size: .95rem; margin-bottom: 4px; }
+      .text-fields input { width: 100%; min-height: 44px; font: inherit; padding: 8px 12px; border: 2px solid var(--border); border-radius: 10px; color: var(--ink); background: var(--surface); }
+      .plan { margin: 0; padding-left: 20px; }
+      .plan li { margin-bottom: 8px; }
+      .gaps { margin: 8px 0 0; padding-left: 20px; color: var(--danger); }
+      .toast {
+        position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60;
+        max-width: min(560px, 92vw); padding: 12px 16px; border-radius: 12px;
+        background: var(--ink); color: var(--bg); box-shadow: 0 6px 24px rgba(0,0,0,.3);
+      }
+      footer { color: var(--muted); font-size: .92rem; text-align: center; margin-top: 28px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="topbar">
+        <div class="brand">
+          <svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true" style="color:var(--primary)"><path d="M24 3 7 9v13c0 11 7.2 19.4 17 23 9.8-3.6 17-12 17-23V9L24 3z" fill="currentColor"/><path d="M16.5 24.5 22 30l10.5-11" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div>
+            <div class="brand-name">GuardianAI <span>Business</span></div>
+            <div class="brand-sub">Schutz für kleine Firmen – mit direktem Draht zu Ihrem IT-Partner</div>
+          </div>
+        </div>
+        <div class="top-actions">
+          <div class="seg" role="group" aria-label="Ansicht wählen">
+            <button type="button" id="role-staff" aria-pressed="true">Mitarbeiter</button>
+            <button type="button" id="role-admin" aria-pressed="false">IT-Partner</button>
+            <button type="button" id="role-setup" aria-pressed="false">Einrichtung</button>
+          </div>
+          <div class="seg"><button type="button" id="font-toggle" aria-pressed="false">Schrift grösser</button></div>
+        </div>
+      </div>
+      <span class="demo-note">Test-Version mit Beispiel-Daten · In der echten App sieht jede Rolle nur ihre eigene Ansicht</span>
+
+      <!-- =================================================================
+           MITARBEITER-ANSICHT
+           ================================================================= -->
+      <main id="view-staff">
+        <div id="isolated-banner" class="isolated-banner hidden" role="status">
+          <span><strong>Ihr Gerät ist vom Netzwerk getrennt.</strong> <span class="it-name"></span> kümmert sich darum.</span>
+          <button type="button" class="btn secondary" id="to-incident">Notfall-Seite ansehen</button>
+        </div>
+
+        <!-- ---------- Übersicht ---------- -->
+        <section id="staff-home">
+          <h1>Guten Morgen, Sandra</h1>
+          <p class="who">Arztpraxis Seeblick · <span class="tech">PC-EMPFANG-01</span> · Windows 11 · Schutz: <span id="who-av"></span></p>
+
+          <button type="button" class="sos-btn" id="sos-btn">
+            <svg width="52" height="52" viewBox="0 0 48 48" aria-hidden="true"><path d="M16 3h16l13 13v16L32 45H16L3 32V16z" fill="#fff"/><path d="M17.5 6.5h13l11 11v13l-11 11h-13l-11-11v-13z" fill="#c1271b"/><path d="M24 14v13" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="33.5" r="2.6" fill="#fff"/></svg>
+            <span><span class="sos-title">Angriff vermutet? Notfall</span><span class="sos-sub">Dieses Gerät wird sofort vom Netz getrennt und <span class="it-name"></span> wird alarmiert.</span></span>
+          </button>
+
+          <div class="grid two">
+            <!-- Gerätezustand -->
+            <section class="card" aria-labelledby="h-health">
+              <div class="health-head">
+                <h2 id="h-health" style="margin:0;">Ihr Gerät</h2>
+                <span class="pill warn" id="health-summary">2 Dinge zu erledigen</span>
+              </div>
+              <ul class="checks" id="checks"></ul>
+            </section>
+
+            <!-- Prüfen -->
+            <section class="card" aria-labelledby="h-check">
+              <h2 id="h-check">E-Mail oder Link prüfen</h2>
+              <label for="b-input" class="muted" style="display:block;margin-bottom:6px;">Text der E-Mail oder den Link einfügen. Die Prüfung läuft auf diesem Gerät, nichts wird verschickt.</label>
+              <textarea id="b-input" placeholder="Zum Beispiel: «Ihr Microsoft-365-Postfach ist voll …»"></textarea>
+              <div class="chips" aria-label="Beispiele">
+                <button type="button" class="chip" data-ex="m365">Beispiel: Microsoft 365</button>
+                <button type="button" class="chip" data-ex="iban">Beispiel: neue Bankverbindung</button>
+                <button type="button" class="chip" data-ex="chef">Beispiel: Chef-Betrug</button>
+                <button type="button" class="chip" data-ex="normal">Beispiel: normale Mail</button>
+              </div>
+              <button type="button" class="btn block" id="b-check" style="margin-top:12px;">Jetzt prüfen</button>
+              <div id="b-result" tabindex="-1" aria-live="polite"></div>
+            </section>
+
+            <!-- Hilfe -->
+            <section class="card" aria-labelledby="h-faq">
+              <h2 id="h-faq">Was tun, wenn …</h2>
+              <div class="faq" id="faq"></div>
+              <p class="hint">Feste Antworten von <span class="it-name"></span>. In der echten App beantwortet zusätzlich eine KI freie Fragen – im Notfall gelten aber immer diese festen Schritte.</p>
+            </section>
+
+            <!-- Warnungen -->
+            <section class="card" aria-labelledby="h-alerts">
+              <h2 id="h-alerts">Aktuelle Warnungen für Arztpraxen</h2>
+              <ul class="alerts">
+                <li><span class="tag">Rechnungen</span><strong>Gefälschte Laborrechnungen mit neuer Bankverbindung</strong>Echt aussehende Rechnungen mit geänderter IBAN. Neue Bankverbindungen immer telefonisch bestätigen – unter der bekannten Nummer.</li>
+                <li><span class="tag">E-Mail</span><strong>Falsche Microsoft-365-Anmeldeseiten</strong>Mails melden ein «volles Postfach» oder eine «geteilte Datei». Der Link führt zu einer gefälschten Anmeldeseite.</li>
+                <li><span class="tag">Telefon</span><strong>Anrufe von angeblichem IT-Support</strong>Niemand von Ihrem IT-Partner ruft unangemeldet an und verlangt Fernzugriff. Im Zweifel auflegen und selbst zurückrufen.</li>
+              </ul>
+              <p class="hint">Beispiel-Meldungen. In der echten App von einer KI vorbereitet und von <span class="it-name"></span> geprüft.</p>
+            </section>
+
+            <!-- Kontakt -->
+            <section class="card span-2" aria-labelledby="h-contact">
+              <h2 id="h-contact">Ihr IT-Partner: <span class="it-name"></span></h2>
+              <p class="muted">Bei Fragen oder wenn Ihnen etwas komisch vorkommt. Lieber einmal zu viel anrufen als einmal zu wenig.</p>
+              <div class="btn-row">
+                <button type="button" class="btn call-btn" data-who="IT-Partner">Anrufen</button>
+                <button type="button" class="btn secondary" id="report-generic">Verdacht melden (ohne Notfall)</button>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ---------- Notfall ---------- -->
+        <section id="staff-incident" class="hidden" aria-labelledby="h-incident">
+          <button type="button" class="btn secondary" id="incident-back" style="margin-bottom:14px;">← Zur Übersicht</button>
+          <div class="incident-head">
+            <h1 id="h-incident" tabindex="-1">Notfall gestartet – Sie haben richtig gehandelt.</h1>
+            <p class="muted">Bleiben Sie ruhig. Diese Schritte laufen jetzt automatisch:</p>
+            <ul class="steps">
+              <li><span class="tick" aria-hidden="true">✓</span><span><strong>Dieses Gerät ist vom Netzwerk getrennt</strong> (<span id="inc-av-via"></span>). Die Verbindung zu <span class="it-name"></span> bleibt offen.</span></li>
+              <li><span class="tick" aria-hidden="true">✓</span><span><strong><span class="it-name"></span> ist alarmiert</strong> und meldet sich in wenigen Minuten bei Ihnen.</span></li>
+              <li><span class="tick" aria-hidden="true" id="inc-backup-tick">✓</span><span id="inc-backup"></span></li>
+              <li><span class="tick busy" aria-hidden="true" id="scan-tick">⟳</span><span><strong id="scan-label">Tiefen-Scan läuft …</strong><span class="bar" aria-hidden="true"><i id="scan-bar"></i></span></span></li>
+            </ul>
+            <p class="hint">Test-Version: Trennen und Scannen sind hier nur gespielt. In der echten App nutzt GuardianAI dafür, was bei der Einrichtung hinterlegt wurde.</p>
+          </div>
+
+          <div class="grid two">
+            <section class="card" aria-labelledby="h-what">
+              <h2 id="h-what">Was ist passiert?</h2>
+              <p class="muted">Tippen Sie alles an, was zutrifft. Ihr IT-Partner sieht Ihre Antwort sofort.</p>
+              <div class="what-grid">
+                <button type="button" class="btn secondary what-btn" data-what="Link angeklickt" aria-pressed="false">Ich habe auf einen Link geklickt</button>
+                <button type="button" class="btn secondary what-btn" data-what="Passwort eingegeben" aria-pressed="false">Ich habe ein Passwort eingegeben</button>
+                <button type="button" class="btn secondary what-btn" data-what="Anhang geöffnet / Datei heruntergeladen" aria-pressed="false">Ich habe einen Anhang geöffnet</button>
+                <button type="button" class="btn secondary what-btn" data-what="Dateien gehen nicht auf / Lösegeld-Meldung" aria-pressed="false">Dateien gehen nicht auf / Lösegeld-Meldung</button>
+                <button type="button" class="btn secondary what-btn" data-what="Fremder Fernzugriff / Maus bewegt sich" aria-pressed="false">Jemand hat Fernzugriff</button>
+                <button type="button" class="btn secondary what-btn" data-what="Nur unsicher" aria-pressed="false">Ich bin nur unsicher</button>
+              </div>
+              <label for="incident-notes" style="display:block;font-weight:700;margin:14px 0 6px;">Notizen für Ihren IT-Partner (optional)</label>
+              <textarea id="incident-notes" placeholder="Was haben Sie wann gemacht? Zum Beispiel: «Um 9:40 Rechnung von Labor XY geöffnet»"></textarea>
+            </section>
+
+            <section class="card" aria-labelledby="h-now">
+              <h2 id="h-now">Das ist jetzt wichtig</h2>
+              <ol class="rules-list">
+                <li><strong>Gerät nicht ausschalten und nicht weiterarbeiten.</strong> So bleiben Spuren erhalten.</li>
+                <li><strong>Nichts bezahlen</strong> und auf keine Forderung antworten.</li>
+                <li><strong>Passwörter nicht auf diesem Gerät ändern.</strong> Das macht Ihr IT-Partner von einem sicheren Gerät aus.</li>
+                <li><strong>Kolleginnen und Kollegen kurz informieren.</strong> Bis zur Entwarnung keine verdächtigen Mails öffnen.</li>
+              </ol>
+              <button type="button" class="btn block call-btn" data-who="IT-Partner">IT-Partner jetzt anrufen</button>
+              <p class="locked-note" style="margin-top:14px;"><strong>Ganze Praxis vom Netz nehmen?</strong> Das dürfen nur die Praxisleitung und Ihr IT-Partner auslösen – damit ein Fehlalarm nicht die ganze Praxis stilllegt.</p>
+            </section>
+          </div>
+        </section>
+      </main>
+
+      <!-- =================================================================
+           IT-PARTNER-ANSICHT
+           ================================================================= -->
+      <main id="view-admin" class="hidden">
+        <h1 id="h-admin" tabindex="-1">Übersicht IT-Partner</h1>
+        <p class="who"><span class="it-name"></span> · 3 Kunden · 22 Geräte</p>
+        <button type="button" class="btn secondary" id="open-setup" style="margin-bottom:16px;">Kunde einrichten (Einführung)</button>
+
+        <!-- Vorfall -->
+        <section id="incident-alert" class="incident-alert hidden" role="alert" aria-labelledby="h-alert">
+          <h2 id="h-alert">NOTFALL · Arztpraxis Seeblick</h2>
+          <dl class="incident-facts">
+            <dt>Gerät</dt><dd><span class="tech">PC-EMPFANG-01</span> · Sandra (MPA, Empfang)</dd>
+            <dt>Zeit</dt><dd id="alert-time">gerade eben</dd>
+            <dt>Angaben</dt><dd id="alert-what">noch keine</dd>
+            <dt>Notiz</dt><dd id="alert-notes">–</dd>
+            <dt>Status</dt><dd id="alert-status"></dd>
+          </dl>
+          <p class="tech" id="alert-tech"></p>
+          <div class="btn-row">
+            <button type="button" class="btn call-btn" data-who="Sandra">Sandra anrufen</button>
+            <button type="button" class="btn danger" id="firm-isolate">Ganze Praxis vom Netz nehmen</button>
+            <button type="button" class="btn secondary" id="release">Isolation aufheben</button>
+          </div>
+          <div class="confirm hidden" id="firm-confirm">
+            <p id="firm-confirm-text"></p>
+            <div class="btn-row">
+              <button type="button" class="btn danger" id="firm-isolate-yes">Ja, jetzt trennen</button>
+              <button type="button" class="btn secondary" id="firm-isolate-no">Abbrechen</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="grid two">
+          <section class="card span-2" aria-labelledby="h-customers">
+            <h2 id="h-customers">Kunden</h2>
+            <div class="customers">
+              <div class="customer active">
+                <div class="name">Arztpraxis Seeblick</div>
+                <div class="muted" id="seeblick-meta"></div>
+                <div class="counts" id="seeblick-counts"></div>
+              </div>
+              <div class="customer">
+                <div class="name">Architekturbüro Linde</div>
+                <div class="muted">7 Geräte · Microsoft Defender</div>
+                <div class="counts"><span class="pill ok">6 gut</span><span class="pill warn">1 Neustart nötig</span></div>
+              </div>
+              <div class="customer">
+                <div class="name">Treuhand Berg</div>
+                <div class="muted">9 Geräte · ESET</div>
+                <div class="counts"><span class="pill ok">8 gut</span><span class="pill bad">1 Backup fehlt seit 3 Tagen</span></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card span-2" aria-labelledby="h-devices">
+            <h2 id="h-devices">Geräte · Arztpraxis Seeblick</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Gerät</th><th>Benutzer</th><th>System</th><th>Schutz</th><th>Updates</th><th>Backup</th><th>Zustand</th></tr></thead>
+                <tbody id="device-rows"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card hidden" id="incident-checklist" aria-labelledby="h-runbook">
+            <h2 id="h-runbook">Vorfall-Ablauf</h2>
+            <ul class="checklist">
+              <li><label><input type="checkbox" /> <span>Mit Sandra sprechen: Was ist passiert, seit wann?</span></label></li>
+              <li><label><input type="checkbox" /> <span>Umfang klären: Welche Geräte und Konten sind betroffen? Ggf. ganze Praxis trennen.</span></label></li>
+              <li><label><input type="checkbox" /> <span>Passwörter der betroffenen Konten von einem sicheren Gerät zurücksetzen, alle Sitzungen abmelden (z. B. Microsoft 365).</span></label></li>
+              <li><label><input type="checkbox" /> <span>Backups prüfen: Unveränderbare Kopie vorhanden und sauber? Kein Backup vom befallenen Stand überschreiben lassen.</span></label></li>
+              <li><label><input type="checkbox" /> <span>Personendaten betroffen? Mit der Praxisleitung prüfen, ob eine Meldung an den EDÖB nötig ist – Patientendaten sind besonders schützenswert.</span></label></li>
+              <li><label><input type="checkbox" /> <span>Anzeige bei der Polizei, Meldung beim BACS (ncsc.admin.ch).</span></label></li>
+              <li><label><input type="checkbox" /> <span>Gerät erst nach Bereinigung freigeben. Danach Nachbesprechung mit der Praxis.</span></label></li>
+            </ul>
+          </section>
+
+          <section class="card" aria-labelledby="h-feed" id="feed-card">
+            <h2 id="h-feed">Letzte Ereignisse</h2>
+            <ul class="feed" id="feed">
+              <li><span class="when">Heute 07:30</span><span>Seeblick: Virenschutz-Scan auf allen Geräten ohne Befund.</span></li>
+              <li><span class="when">Heute 02:00</span><span>Seeblick: Backup erfolgreich, unveränderbare Kopie erstellt.</span></li>
+              <li><span class="when">Gestern</span><span>Seeblick: <span class="tech">PC-LABOR-02</span> läuft noch mit Windows 10 – Ersatz empfohlen.</span></li>
+            </ul>
+          </section>
+        </div>
+      </main>
+
+      <!-- =================================================================
+           EINRICHTUNG (Einführung beim Kunden)
+           ================================================================= -->
+      <main id="view-setup" class="hidden">
+        <h1 id="h-setup" tabindex="-1">Einrichtung · Arztpraxis Seeblick</h1>
+        <p class="who">Einmal zusammen mit dem Kunden durchgehen: Was ist schon vorhanden? GuardianAI verbindet sich damit. Wo nichts da ist, übernimmt GuardianAI selbst, so gut es geht, und zeigt die Lücke an.</p>
+        <div class="btn-row" style="margin:0 0 16px;">
+          <button type="button" class="btn secondary" id="autodetect">Automatisch erkennen</button>
+        </div>
+        <div class="setup-grid">
+          <form id="setup-form" onsubmit="return false;">
+            <fieldset>
+              <legend>IT-Partner</legend>
+              <div class="text-fields">
+                <div><label for="cfg-it">Name der IT-Firma</label><input id="cfg-it" type="text" autocomplete="organization" /></div>
+                <div><label for="cfg-phone">Notfall-Telefon</label><input id="cfg-phone" type="tel" placeholder="z. B. 044 000 00 00" /></div>
+              </div>
+            </fieldset>
+              <fieldset>
+                <legend>Virenschutz auf den Computern</legend>
+                <div class="opts"><label class="opt"><input type="radio" name="av" value="eset" /><span>ESET</span></label><label class="opt"><input type="radio" name="av" value="defender" /><span>Microsoft Defender for Business</span></label><label class="opt"><input type="radio" name="av" value="other" /><span>Anderer</span></label><label class="opt"><input type="radio" name="av" value="none" /><span>Keiner</span></label></div>
+                <p class="field-note" id="note-av"></p>
+              </fieldset>
+              <fieldset>
+                <legend>Backup</legend>
+                <div class="opts"><label class="opt"><input type="radio" name="backup" value="acronis" /><span>Acronis</span></label><label class="opt"><input type="radio" name="backup" value="veeam" /><span>Veeam</span></label><label class="opt"><input type="radio" name="backup" value="other" /><span>Anderes</span></label><label class="opt"><input type="radio" name="backup" value="none" /><span>Keines</span></label></div>
+                <p class="field-note" id="note-backup"></p>
+              </fieldset>
+              <fieldset>
+                <legend>Passwort-Manager</legend>
+                <div class="opts"><label class="opt"><input type="radio" name="pw" value="passworddepot" /><span>Password Depot</span></label><label class="opt"><input type="radio" name="pw" value="bitwarden" /><span>Bitwarden</span></label><label class="opt"><input type="radio" name="pw" value="other" /><span>Anderer</span></label><label class="opt"><input type="radio" name="pw" value="none" /><span>Keiner</span></label></div>
+                <p class="field-note" id="note-pw"></p>
+              </fieldset>
+              <fieldset>
+                <legend>Firmenhandys verwalten (MDM)</legend>
+                <div class="opts"><label class="opt"><input type="radio" name="mdm" value="intune" /><span>Microsoft Intune</span></label><label class="opt"><input type="radio" name="mdm" value="other" /><span>Anderes</span></label><label class="opt"><input type="radio" name="mdm" value="none" /><span>Keines</span></label></div>
+                <p class="field-note" id="note-mdm"></p>
+              </fieldset>
+              <fieldset>
+                <legend>Firewall am Standort</legend>
+                <div class="opts"><label class="opt"><input type="radio" name="firewall" value="yes" /><span>Vorhanden, mit Schnittstelle</span></label><label class="opt"><input type="radio" name="firewall" value="none" /><span>Keine / unbekannt</span></label></div>
+                <p class="field-note" id="note-firewall"></p>
+              </fieldset>
+              <fieldset>
+                <legend>Server oder RDS (gemeinsamer Arbeits-Server)</legend>
+                <div class="opts"><label class="opt"><input type="radio" name="rds" value="yes" /><span>Ja</span></label><label class="opt"><input type="radio" name="rds" value="no" /><span>Nein</span></label></div>
+                <p class="field-note" id="note-rds"></p>
+              </fieldset>
+            <button type="button" class="btn block" id="setup-save">Einrichtung speichern</button>
+          </form>
+
+          <aside class="card setup-summary" aria-labelledby="h-plan">
+            <h2 id="h-plan">So arbeitet GuardianAI damit</h2>
+            <h3>Wenn jemand den Notfall-Knopf drückt</h3>
+            <ol class="plan" id="plan"></ol>
+            <h3 style="margin-top:14px;">Lücken</h3>
+            <ul class="gaps" id="gaps"></ul>
+            <p class="hint">Test-Version: Die Verbindungen sind gespielt. In der echten App meldet sich GuardianAI mit den Zugangsdaten des IT-Partners bei den gewählten Diensten an.</p>
+          </aside>
+        </div>
+      </main>
+
+      <footer>
+        GuardianAI Business · Test-Version zum Ausprobieren · <a href="index.html">Zur Privat-Version</a>
+      </footer>
+    </div>
+
+    <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="js/guardian-check.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        /* ---------- Einrichtung: was der Kunde schon hat ----------
+           Vorbelegt für die Beispiel-Praxis. Den eigenen Firmennamen in der
+           Ansicht «Einrichtung» eintragen (oder hier als Standard). */
+        var CONFIG = { it: "Ihr IT-Partner", phone: "", av: "eset", backup: "veeam", pw: "passworddepot", mdm: "intune", firewall: "yes", rds: "yes" };
+        var IT_PARTNER = CONFIG.it;
+
+        var AV = {
+          eset: { name: "ESET Endpoint Security", server: "ESET Server Security", via: "über ESET", iso: "ESET PROTECT: Client-Task StartNetworkIsolation", end: "ESET EndNetworkIsolation", scan: "ESET-Tiefen-Scan",
+                  note: "Notfall: Gerät wird über ESET PROTECT isoliert, Scan über ESET. Die Verbindung zu ESET bleibt offen." },
+          defender: { name: "Microsoft Defender for Business", server: "Microsoft Defender for Servers", via: "über Microsoft Defender", iso: "Microsoft Defender: Aktion «Gerät isolieren»", end: "Defender: Isolation aufheben", scan: "Defender-Tiefen-Scan",
+                  note: "Notfall: Gerät wird über Microsoft Defender isoliert und gescannt." },
+          other: { name: "anderer Virenschutz", server: "anderer Virenschutz", via: "durch GuardianAI über die Windows-Firewall", iso: "GuardianAI-Agent: Windows-Firewall blockiert alles ausser GuardianAI", end: "GuardianAI: Windows-Firewall-Sperre aufgehoben", scan: "Scan im eigenen Virenschutz (durch IT-Partner)",
+                  note: "Keine Verbindung möglich: GuardianAI trennt das Gerät selbst über die Windows-Firewall. Den Scan startet der IT-Partner im eigenen Virenschutz." },
+          none: { name: "nur Windows-eigener Schutz", server: "nur Windows-eigener Schutz", via: "durch GuardianAI über die Windows-Firewall", iso: "GuardianAI-Agent: Windows-Firewall blockiert alles ausser GuardianAI", end: "GuardianAI: Windows-Firewall-Sperre aufgehoben", scan: "Microsoft-Defender-Offline-Scan (in Windows eingebaut)",
+                  note: "GuardianAI übernimmt selbst: Trennen über die Windows-Firewall, Scan mit dem in Windows eingebauten Microsoft Defender. Empfehlung: richtigen Firmen-Virenschutz einrichten." }
+        };
+        var BACKUP = {
+          acronis: { name: "Acronis", note: "Backup-Status wird angezeigt. Im Notfall wird kein neues Backup gestartet, damit die sauberen Kopien erhalten bleiben." },
+          veeam: { name: "Veeam", note: "Backup-Status wird angezeigt. Im Notfall wird kein neues Backup gestartet, damit die sauberen Kopien erhalten bleiben." },
+          other: { name: "eigenes Backup", note: "GuardianAI kann den Status nicht lesen. Der IT-Partner prüft Backups im Notfall von Hand." },
+          none: { name: "kein Backup", note: "Grösste Lücke: Ohne Backup gibt es nach einem Erpressungs-Angriff keinen Weg zurück. Dringend einrichten, mit einer unveränderbaren Kopie." }
+        };
+        var PW = {
+          passworddepot: { name: "Password Depot", note: "GuardianAI zeigt nur, wie viele Passwörter schwach sind – nie die Passwörter selbst." },
+          bitwarden: { name: "Bitwarden", note: "GuardianAI zeigt nur, wie viele Passwörter schwach sind – nie die Passwörter selbst." },
+          other: { name: "anderer Passwort-Manager", note: "GuardianAI kann keine Zahlen lesen und erinnert nur regelmässig an den Sicherheits-Check." },
+          none: { name: "keiner", note: "Lücke: Ohne Passwort-Manager werden Passwörter oft mehrfach verwendet. Empfehlung: einen einführen." }
+        };
+        var MDM = {
+          intune: { name: "MDM (Intune)", note: "Firmenhandys können im Notfall gesperrt werden." },
+          other: { name: "MDM", note: "Firmenhandys können im Notfall über das eigene MDM gesperrt werden (durch den IT-Partner)." },
+          none: { name: "kein MDM", note: "Firmenhandys können nicht aus der Ferne gesperrt werden. GuardianAI zeigt dann eine Anleitung zum Ausschalten von WLAN und mobilen Daten." }
+        };
+        function radios(name, value) {
+          document.querySelectorAll('input[name="' + name + '"]').forEach(function (r) { r.checked = r.value === value; });
+        }
+        function radioVal(name) {
+          var r = document.querySelector('input[name="' + name + '"]:checked');
+          return r ? r.value : null;
+        }
+
+        function $(id) { return document.getElementById(id); }
+        function esc(str) {
+          return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        }
+        function nowText() {
+          var d = new Date();
+          return "Heute " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+        }
+
+        /* ---------- Hinweise unten ---------- */
+        var toastTimer = null;
+        function toast(msg) {
+          var t = $("toast");
+          t.textContent = msg;
+          t.classList.remove("hidden");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { t.classList.add("hidden"); }, 4500);
+        }
+        document.addEventListener("click", function (ev) {
+          var b = ev.target.closest && ev.target.closest(".call-btn");
+          if (!b) return;
+          var it = b.getAttribute("data-who") === "IT-Partner";
+          toast("Test-Version: Hier würde jetzt " + (it ? IT_PARTNER + (CONFIG.phone ? " (" + CONFIG.phone + ")" : "") : b.getAttribute("data-who")) + " angerufen.");
+        });
+
+        /* ---------- Ereignisse für den IT-Partner ---------- */
+        function addFeed(text) {
+          var li = document.createElement("li");
+          var w = document.createElement("span"); w.className = "when"; w.textContent = nowText();
+          var t = document.createElement("span"); t.textContent = text;
+          li.appendChild(w); li.appendChild(t);
+          $("feed").insertBefore(li, $("feed").firstChild);
+        }
+
+        /* ---------- Ansicht & Schrift ---------- */
+        function setRole(role) {
+          ["staff", "admin", "setup"].forEach(function (r) {
+            $("role-" + r).setAttribute("aria-pressed", String(r === role));
+            $("view-" + r).classList.toggle("hidden", r !== role);
+          });
+          if (role === "setup") fillSetup();
+          window.scrollTo(0, 0);
+        }
+        $("role-staff").addEventListener("click", function () { setRole("staff"); });
+        $("role-admin").addEventListener("click", function () { setRole("admin"); });
+        $("role-setup").addEventListener("click", function () { setRole("setup"); });
+        $("open-setup").addEventListener("click", function () { setRole("setup"); $("h-setup").focus(); });
+        $("font-toggle").addEventListener("click", function () {
+          var on = document.documentElement.classList.toggle("large-text");
+          this.setAttribute("aria-pressed", String(on));
+        });
+
+        /* ---------- Geräte der Arztpraxis ---------- */
+        var DEVICES = [
+          { id: "PC-EMPFANG-01", user: "Sandra", os: "Windows 11", av: "ESET", updates: "Neustart nötig (6 Tage)", uState: "warn", backup: "Heute 02:00 ✓", bState: "ok" },
+          { id: "PC-ARZT-01", user: "Dr. Meier", os: "Windows 11", av: "ESET", updates: "Aktuell", uState: "ok", backup: "Heute 02:00 ✓", bState: "ok" },
+          { id: "PC-LABOR-02", user: "geteilt", os: "Windows 10", av: "ESET", updates: "Keine normalen Sicherheits-Updates mehr seit Oktober 2025", uState: "bad", backup: "Heute 02:00 ✓", bState: "ok" },
+          { id: "NB-LEITUNG", user: "Praxisleitung", os: "Windows 11", av: "ESET", updates: "Aktuell", uState: "ok", backup: "Vor 9 Tagen", bState: "warn" },
+          { id: "RDS-SERVER-01", user: "alle (Praxis-System)", os: "Windows Server 2022", av: "", updates: "Aktuell", uState: "ok", backup: "Heute 02:00 ✓ unveränderbar", bState: "ok" },
+          { id: "IPHONE-PRAXIS", user: "Empfang", os: "iOS, aktuell", av: "MDM (Intune)", updates: "Aktuell", uState: "ok", backup: "iCloud ✓", bState: "ok" }
+        ];
+        var isolated = {};
+        function deviceAv(d) {
+          if (d.id === "IPHONE-PRAXIS") return MDM[CONFIG.mdm].name;
+          if (d.id === "RDS-SERVER-01") return AV[CONFIG.av].server;
+          return AV[CONFIG.av].name;
+        }
+        function deviceBackup(d) {
+          if (d.id === "IPHONE-PRAXIS") return { text: d.backup, state: d.bState };
+          if (CONFIG.backup === "none") return { text: "Kein Backup", state: "bad" };
+          if (CONFIG.backup === "other") return { text: "Eigenes Backup – Stand nicht sichtbar", state: "unknown" };
+          return { text: d.backup, state: d.bState };
+        }
+        function visibleDevices() { return DEVICES.filter(function (d) { return CONFIG.rds === "yes" || d.id !== "RDS-SERVER-01"; }); }
+        function rank(s) { return s === "bad" ? 2 : s === "warn" ? 1 : 0; }
+        function deviceState(d) {
+          if (isolated[d.id]) return "iso";
+          var r = Math.max(rank(d.uState), rank(deviceBackup(d).state));
+          return r === 2 ? "bad" : r === 1 ? "warn" : "ok";
+        }
+        var STATE_LABEL = { ok: "Gut", warn: "Bitte erledigen", bad: "Kritisch", iso: "ISOLIERT" };
+        function renderDevices() {
+          var tb = $("device-rows");
+          tb.innerHTML = "";
+          var counts = { ok: 0, warn: 0, bad: 0, iso: 0 };
+          visibleDevices().forEach(function (d) {
+            var st = deviceState(d);
+            var bk = deviceBackup(d);
+            counts[st]++;
+            var tr = document.createElement("tr");
+            if (st === "iso") tr.className = "isolated";
+            tr.innerHTML =
+              '<td><span class="tech">' + esc(d.id) + "</span></td>" +
+              "<td>" + esc(d.user) + "</td>" +
+              "<td>" + esc(d.os) + "</td>" +
+              "<td>" + esc(deviceAv(d)) + "</td>" +
+              '<td><span class="dot ' + d.uState + '"></span> ' + esc(d.updates) + "</td>" +
+              '<td><span class="dot ' + bk.state + '"></span> ' + esc(bk.text) + "</td>" +
+              '<td><span class="pill ' + (st === "iso" ? "bad" : st) + '">' + STATE_LABEL[st] + "</span></td>";
+            tb.appendChild(tr);
+          });
+          var c = $("seeblick-counts");
+          c.innerHTML = "";
+          [["ok", "gut"], ["warn", "zu erledigen"], ["bad", "kritisch"], ["iso", "isoliert"]].forEach(function (k) {
+            if (!counts[k[0]]) return;
+            var sp = document.createElement("span");
+            sp.className = "pill " + (k[0] === "iso" ? "bad" : k[0]);
+            sp.textContent = counts[k[0]] + " " + k[1];
+            c.appendChild(sp);
+          });
+        }
+
+        /* ---------- Gerätezustand für Sandra ---------- */
+        var CHECKS = [
+          { key: "updates", state: "warn", label: "Windows-Updates", detail: "Neustart nötig – Updates warten seit 6 Tagen.", action: "Jetzt neu starten" },
+          { key: "av", state: "ok", label: "Virenschutz (ESET)", detail: "Aktiv. Letzter Scan: heute 07:30, ohne Befund." },
+          { key: "backup", state: "ok", label: "Backup", detail: "Heute 02:00. Eine Kopie ist unveränderbar gespeichert." },
+          { key: "pw", state: "warn", label: "Passwörter", detail: "3 Passwörter im Passwort-Manager sind schwach oder doppelt verwendet.", action: "So geht's",
+            more: ["Öffnen Sie Ihren Passwort-Manager.", "Wählen Sie «Sicherheits-Check» oder «Schwache Passwörter».", "Lassen Sie für jedes Konto ein neues, langes Passwort erzeugen.", "Unsicher? Ihr IT-Partner hilft gern."] },
+          { key: "os", state: "ok", label: "Windows-Version", detail: "Windows 11, wird unterstützt." },
+          { key: "age", state: "ok", label: "Gerät", detail: "4 Jahre alt – noch in Ordnung." }
+        ];
+        function syncChecks() {
+          var av = CHECKS[1], bk = CHECKS[2], pw = CHECKS[3];
+          if (CONFIG.av === "eset" || CONFIG.av === "defender") { av.state = "ok"; av.label = "Virenschutz (" + (CONFIG.av === "eset" ? "ESET" : "Defender") + ")"; av.detail = "Aktiv. Letzter Scan: heute 07:30, ohne Befund."; }
+          else if (CONFIG.av === "other") { av.state = "ok"; av.label = "Virenschutz"; av.detail = "Eigener Virenschutz aktiv. Im Notfall trennt GuardianAI das Gerät selbst."; }
+          else { av.state = "warn"; av.label = "Virenschutz"; av.detail = "Nur der in Windows eingebaute Schutz. Ihr IT-Partner empfiehlt einen Firmen-Virenschutz."; }
+          if (CONFIG.backup === "none") { bk.state = "bad"; bk.detail = "Kein Backup eingerichtet. Bitte mit Ihrem IT-Partner einrichten."; }
+          else if (CONFIG.backup === "other") { bk.state = "ok"; bk.detail = "Eigenes Backup – den Stand prüft Ihr IT-Partner."; }
+          else { bk.state = "ok"; bk.detail = BACKUP[CONFIG.backup].name + ": heute 02:00. Eine Kopie ist unveränderbar gespeichert."; }
+          if (CONFIG.pw === "none") { pw.state = "warn"; pw.detail = "Kein Passwort-Manager. Ihr IT-Partner empfiehlt einen."; pw.action = null; }
+          else if (CONFIG.pw === "other") { pw.state = "ok"; pw.detail = "Denken Sie an den Sicherheits-Check in Ihrem Passwort-Manager."; pw.action = null; }
+          else { pw.state = "warn"; pw.detail = "3 Passwörter in " + PW[CONFIG.pw].name + " sind schwach oder doppelt verwendet."; pw.action = "So geht's"; }
+        }
+        function renderChecks() {
+          syncChecks();
+          var ul = $("checks");
+          ul.innerHTML = "";
+          var open = 0;
+          CHECKS.forEach(function (c) {
+            if (c.state !== "ok") open++;
+            var li = document.createElement("li");
+            li.innerHTML = '<span class="dot ' + c.state + '" aria-hidden="true"></span>' +
+              '<div><div class="label">' + esc(c.label) + '</div><div class="detail">' + esc(c.detail) + "</div></div>" +
+              '<div class="action">' + (c.action && c.state !== "ok" ? '<button type="button" class="btn secondary" data-check="' + c.key + '">' + esc(c.action) + "</button>" : '<span class="pill ok">OK</span>') + "</div>" +
+              (c.more ? '<div class="more hidden" id="more-' + c.key + '"><ol>' + c.more.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ol></div>" : "");
+            ul.appendChild(li);
+          });
+          var sum = $("health-summary");
+          sum.className = "pill " + (open ? "warn" : "ok");
+          sum.textContent = open ? open + (open === 1 ? " Sache" : " Dinge") + " zu erledigen" : "Alles in Ordnung";
+        }
+        $("checks").addEventListener("click", function (ev) {
+          var b = ev.target.closest("[data-check]");
+          if (!b) return;
+          var key = b.getAttribute("data-check");
+          if (key === "updates") {
+            toast("Test-Version: Hier würde der PC jetzt neu starten und die Updates installieren.");
+            CHECKS[0].state = "ok"; CHECKS[0].detail = "Aktuell. Updates installiert.";
+            DEVICES[0].updates = "Aktuell"; DEVICES[0].uState = "ok";
+            addFeed("Seeblick: PC-EMPFANG-01 neu gestartet, Updates installiert.");
+            renderChecks(); renderDevices();
+          } else if (key === "pw") {
+            $("more-pw").classList.toggle("hidden");
+          }
+        });
+
+        /* ---------- E-Mail oder Link prüfen ---------- */
+        var EX = {
+          m365: "Microsoft 365: Ihr Postfach ist zu 99 % voll. Melden Sie sich sofort an, sonst werden neue E-Mails gelöscht: https://office365-mailbox-verify.online/login",
+          iban: "Guten Tag, bitte beachten Sie, dass sich unsere Bankverbindung geändert hat. Bitte überweisen Sie die offene Rechnung Nr. 4471 ab sofort auf die neue IBAN CH12 0000 0000 0000 0000 0. Freundliche Grüsse, Labor-Buchhaltung",
+          chef: "Hallo Sandra, ich brauche heute noch eine Überweisung von 18'500 CHF an einen neuen Lieferanten. Bitte vertraulich behandeln und niemandem davon erzählen, ich bin in einer Sitzung. Gruss Dr. Meier",
+          normal: "Hallo Sandra, die Laborwerte von heute Morgen sind im Praxis-System. Kannst du sie bitte Dr. Meier vorlegen? Danke, Lukas"
+        };
+        document.querySelectorAll("[data-ex]").forEach(function (b) {
+          b.addEventListener("click", function () { $("b-input").value = EX[b.getAttribute("data-ex")]; $("b-result").style.display = "none"; $("b-check").focus(); });
+        });
+        var lastResult = null;
+        $("b-check").addEventListener("click", function () {
+          var raw = $("b-input").value.trim();
+          var el = $("b-result");
+          if (!raw) { el.className = "warn"; el.innerHTML = "<div class=\"verdict\">Bitte zuerst Text oder Link einfügen.</div>"; el.style.display = "block"; el.focus(); return; }
+          var r = window.GuardianCheck.analyze(raw);
+          var level = r.score >= 45 ? "danger" : r.score >= 18 ? "warn" : "safe";
+          var title = { danger: "Sehr wahrscheinlich Betrug", warn: "Vorsicht – bitte nachfragen", safe: "Keine bekannten Warnzeichen gefunden" }[level];
+          var dot = { danger: "bad", warn: "warn", safe: "ok" }[level];
+          var actions = {
+            danger: ["Nicht klicken, nicht antworten, keine Anhänge öffnen.", "Mit «Verdacht melden» an Ihren IT-Partner geben, dann löschen.", "Schon geklickt oder etwas eingegeben? Notfall-Knopf oben drücken."],
+            warn: ["Beim Absender telefonisch nachfragen – unter der bekannten Nummer, nicht der aus der Mail.", "Im Zweifel mit «Verdacht melden» an Ihren IT-Partner geben."],
+            safe: ["Wenn Sie die Nachricht nicht erwartet haben: trotzdem kurz nachfragen. GuardianAI erkennt nicht jeden Betrug."]
+          }[level];
+          var html = '<div class="verdict"><span class="dot ' + dot + '"></span>' + esc(title) + "</div>";
+          if (r.reasons.length && level !== "safe") html += "<strong>Warnzeichen:</strong><ul>" + r.reasons.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
+          html += "<strong>Was Sie jetzt tun können:</strong><ul>" + actions.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
+          if (level !== "safe") html += '<button type="button" class="btn" id="report-btn">Verdacht melden</button>';
+          el.className = level; el.innerHTML = html; el.style.display = "block"; el.focus();
+          lastResult = { level: level, kind: r.kind };
+          var rb = $("report-btn");
+          if (rb) rb.addEventListener("click", function () {
+            rb.disabled = true; rb.textContent = "Gemeldet ✓";
+            addFeed("Seeblick: Sandra hat eine verdächtige Nachricht gemeldet (" + lastResult.kind + ", " + (lastResult.level === "danger" ? "sehr wahrscheinlich Betrug" : "Vorsicht") + ").");
+            toast(IT_PARTNER + " hat die Meldung erhalten.");
+          });
+        });
+        $("report-generic").addEventListener("click", function () {
+          addFeed("Seeblick: Sandra meldet einen Verdacht und bittet um Rückruf.");
+          toast(IT_PARTNER + " hat die Meldung erhalten und ruft zurück.");
+        });
+
+        /* ---------- Was tun, wenn … (feste Antworten) ---------- */
+        var FAQ = [
+          { q: "… ich auf einen Link geklickt habe?", a: ["Nur geklickt, aber nichts eingegeben und nichts heruntergeladen? Seite schliessen und Ihren IT-Partner informieren («Verdacht melden»).", "Passwort eingegeben oder etwas heruntergeladen? Sofort den Notfall-Knopf drücken."] },
+          { q: "… ich mein Passwort eingegeben habe?", a: ["Sofort den Notfall-Knopf drücken.", "Ihr IT-Partner ändert das Passwort von einem sicheren Gerät aus und meldet alle Sitzungen ab."] },
+          { q: "… Dateien nicht aufgehen oder eine Lösegeld-Meldung erscheint?", a: ["Sofort den Notfall-Knopf drücken.", "Gerät nicht ausschalten, nicht weiterarbeiten, nichts bezahlen."] },
+          { q: "… jemand anruft und Fernzugriff will?", a: ["Auflegen. Ihr IT-Partner verlangt nie unangemeldet Fernzugriff.", "Selbst zurückrufen – unter der bekannten Nummer."] },
+          { q: "… eine Rechnung eine neue Bankverbindung hat?", a: ["Nicht bezahlen, bevor Sie beim Lieferanten angerufen haben – unter der Nummer aus früheren Rechnungen, nicht aus dieser Mail."] }
+        ];
+        FAQ.forEach(function (f, i) {
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "btn secondary faq-q"; b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", "faq-a-" + i);
+          b.textContent = f.q;
+          var a = document.createElement("div");
+          a.className = "faq-a hidden"; a.id = "faq-a-" + i;
+          a.innerHTML = f.a.map(function (x) { return "<p>" + esc(x) + "</p>"; }).join("");
+          b.addEventListener("click", function () {
+            var open = a.classList.toggle("hidden") === false;
+            b.setAttribute("aria-expanded", String(open));
+          });
+          $("faq").appendChild(b); $("faq").appendChild(a);
+        });
+
+        /* ---------- Notfall ---------- */
+        var incidentActive = false;
+        var scanDone = false;
+        function renderIncidentTexts() {
+          var av = AV[CONFIG.av];
+          $("who-av").textContent = av.name;
+          $("inc-av-via").textContent = av.via;
+          var noBackup = CONFIG.backup === "none";
+          $("inc-backup-tick").style.background = noBackup ? "#c1271b" : "";
+          $("inc-backup-tick").textContent = noBackup ? "!" : "✓";
+          $("inc-backup").innerHTML = noBackup
+            ? "<strong>Achtung: Es ist kein Backup eingerichtet.</strong> Ihr IT-Partner weiss das und kümmert sich besonders um Ihre Daten."
+            : CONFIG.backup === "other"
+            ? "<strong>Ihr IT-Partner prüft das Backup.</strong> Bitte starten Sie selbst kein Backup, damit die sauberen Kopien erhalten bleiben."
+            : "<strong>Backups sind geschützt.</strong> Es wird bewusst kein neues Backup gestartet, damit die sauberen Kopien erhalten bleiben.";
+          $("alert-status").textContent = "Gerät isoliert (" + av.via.replace(/^über |^durch /, "") + ") ✓ · " + (scanDone ? av.scan + " beendet: 1 Datei in Quarantäne" : av.scan + " läuft") + " · " + (noBackup ? "KEIN BACKUP vorhanden" : CONFIG.backup === "other" ? "Backup bitte von Hand prüfen" : "Backups geschützt ✓");
+          $("alert-tech").textContent = av.iso + " auf PC-EMPFANG-01 (gespielt)";
+          $("seeblick-meta").textContent = visibleDevices().length + " Geräte · " + (CONFIG.av === "eset" ? "ESET" : CONFIG.av === "defender" ? "Microsoft Defender" : CONFIG.av === "other" ? "anderer Virenschutz" : "nur Windows-Schutz");
+          var parts = [];
+          parts.push("Alle " + (CONFIG.rds === "yes" ? "Computer inkl. RDS-Server" : "Computer") + " werden " + (CONFIG.av === "eset" || CONFIG.av === "defender" ? av.via : "von GuardianAI über die Windows-Firewall") + " vom Netzwerk getrennt.");
+          if (CONFIG.firewall === "yes") parts.push("Das Internet wird zusätzlich an der Firewall gesperrt.");
+          parts.push(CONFIG.mdm === "none" ? "Firmenhandys können nicht aus der Ferne gesperrt werden – die Praxis erhält eine Anleitung." : "Firmenhandys werden über das MDM gesperrt.");
+          parts.push("Telefon und die Verbindung zu Ihnen bleiben bestehen. Die Praxis kann bis zur Freigabe nicht mit dem Praxis-System arbeiten.");
+          $("firm-confirm-text").innerHTML = "<strong>Wirklich die ganze Praxis trennen?</strong> " + esc(parts.join(" "));
+        }
+        var scanTimer = null;
+        function showIncident(on) {
+          $("staff-home").classList.toggle("hidden", on);
+          $("staff-incident").classList.toggle("hidden", !on);
+          window.scrollTo(0, 0);
+          if (on) $("h-incident").focus({ preventScroll: true });
+        }
+        function startScan() {
+          var p = 0;
+          $("scan-tick").className = "tick busy"; $("scan-tick").textContent = "⟳";
+          scanDone = false;
+          $("scan-label").textContent = AV[CONFIG.av].scan + " läuft …";
+          clearInterval(scanTimer);
+          scanTimer = setInterval(function () {
+            p = Math.min(100, p + 8);
+            $("scan-bar").style.width = p + "%";
+            if (p >= 100) {
+              clearInterval(scanTimer);
+              $("scan-tick").className = "tick"; $("scan-tick").textContent = "✓";
+              scanDone = true;
+              $("scan-label").textContent = AV[CONFIG.av].scan + " beendet: 1 verdächtige Datei in Quarantäne (Beispiel).";
+              renderIncidentTexts();
+              addFeed("Seeblick: " + AV[CONFIG.av].scan + " auf PC-EMPFANG-01 beendet – 1 Datei in Quarantäne (Beispiel).");
+            }
+          }, 450);
+        }
+        $("sos-btn").addEventListener("click", function () {
+          if (!incidentActive) {
+            incidentActive = true;
+            isolated["PC-EMPFANG-01"] = true;
+            document.querySelectorAll(".what-btn").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
+            $("incident-notes").value = "";
+            $("alert-what").textContent = "noch keine";
+            $("alert-notes").textContent = "–";
+            $("alert-time").textContent = nowText();
+            $("isolated-banner").classList.remove("hidden");
+            $("incident-alert").classList.remove("hidden");
+            $("incident-checklist").classList.remove("hidden");
+            addFeed("NOTFALL Seeblick: Sandra hat den Notfall-Knopf gedrückt. PC-EMPFANG-01 isoliert (" + AV[CONFIG.av].iso + ").");
+            renderIncidentTexts();
+            renderDevices();
+            startScan();
+          }
+          showIncident(true);
+        });
+        $("incident-back").addEventListener("click", function () { showIncident(false); });
+        $("to-incident").addEventListener("click", function () { showIncident(true); });
+        function updateWhat() {
+          var sel = [];
+          document.querySelectorAll(".what-btn[aria-pressed='true']").forEach(function (b) { sel.push(b.getAttribute("data-what")); });
+          $("alert-what").textContent = sel.length ? sel.join(" · ") : "noch keine";
+        }
+        document.querySelectorAll(".what-btn").forEach(function (b) {
+          b.addEventListener("click", function () {
+            b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+            updateWhat();
+          });
+        });
+        $("incident-notes").addEventListener("input", function () {
+          $("alert-notes").textContent = this.value.trim() || "–";
+        });
+
+        /* ---------- IT-Partner: ganze Praxis trennen, aufheben ---------- */
+        $("firm-isolate").addEventListener("click", function () { $("firm-confirm").classList.remove("hidden"); $("firm-isolate-yes").focus(); });
+        $("firm-isolate-no").addEventListener("click", function () { $("firm-confirm").classList.add("hidden"); $("firm-isolate").focus(); });
+        $("firm-isolate-yes").addEventListener("click", function () {
+          visibleDevices().forEach(function (d) {
+            if (d.id === "IPHONE-PRAXIS" && CONFIG.mdm === "none") return;
+            isolated[d.id] = true;
+          });
+          $("firm-confirm").classList.add("hidden");
+          $("firm-isolate").disabled = true;
+          addFeed("Seeblick: Ganze Praxis vom Netz genommen – Computer " + AV[CONFIG.av].via + " getrennt" + (CONFIG.firewall === "yes" ? ", Internet an der Firewall gesperrt" : "") + (CONFIG.mdm === "none" ? ", Firmenhandy ohne MDM: Anleitung an die Praxis" : ", Firmenhandy über MDM gesperrt") + " (gespielt).");
+          renderDevices();
+          toast("Test-Version: Die ganze Praxis ist jetzt (zum Schein) vom Netz getrennt.");
+        });
+        $("release").addEventListener("click", function () {
+          isolated = {};
+          incidentActive = false;
+          clearInterval(scanTimer);
+          $("firm-isolate").disabled = false;
+          $("isolated-banner").classList.add("hidden");
+          $("incident-alert").classList.add("hidden");
+          $("incident-checklist").classList.add("hidden");
+          $("incident-checklist").querySelectorAll("input").forEach(function (i) { i.checked = false; });
+          $("scan-bar").style.width = "0";
+          showIncident(false);
+          addFeed("Seeblick: Isolation aufgehoben (" + AV[CONFIG.av].end + "). Vorfall abgeschlossen.");
+          renderDevices();
+          toast("Isolation aufgehoben. Die Geräte sind wieder im Netz.");
+        });
+
+        /* ---------- Einrichtung (Einführung) ---------- */
+        function draft() {
+          return {
+            it: $("cfg-it").value.trim() || "Ihr IT-Partner",
+            phone: $("cfg-phone").value.trim(),
+            av: radioVal("av"), backup: radioVal("backup"), pw: radioVal("pw"),
+            mdm: radioVal("mdm"), firewall: radioVal("firewall"), rds: radioVal("rds")
+          };
+        }
+        function fillSetup() {
+          $("cfg-it").value = CONFIG.it === "Ihr IT-Partner" ? "" : CONFIG.it;
+          $("cfg-phone").value = CONFIG.phone;
+          ["av", "backup", "pw", "mdm", "firewall", "rds"].forEach(function (k) { radios(k, CONFIG[k]); });
+          explain();
+        }
+        function explain() {
+          var d = draft();
+          function note(id, text, gap) { var el = $(id); el.textContent = text; el.classList.toggle("gap", !!gap); }
+          note("note-av", AV[d.av].note, d.av === "none");
+          note("note-backup", BACKUP[d.backup].note, d.backup === "none");
+          note("note-pw", PW[d.pw].note, d.pw === "none");
+          note("note-mdm", MDM[d.mdm].note, d.mdm === "none");
+          note("note-firewall", d.firewall === "yes" ? "Bei «ganze Firma trennen» wird das Internet zusätzlich zentral an der Firewall gesperrt." : "Ohne Firewall-Schnittstelle trennt GuardianAI jedes Gerät einzeln.", false);
+          note("note-rds", d.rds === "yes" ? "Der Server wird im Notfall mit geschützt. Achtung: Fällt er aus, steht die ganze Firma – darum entscheidet hier nur der IT-Partner." : "Kein gemeinsamer Server.", false);
+          var plan = [];
+          plan.push("Das Gerät wird " + AV[d.av].via + " vom Netzwerk getrennt. Telefonieren geht weiter.");
+          plan.push(d.it + " wird sofort alarmiert" + (d.phone ? " (Notfall-Telefon " + d.phone + ")" : "") + ".");
+          plan.push(AV[d.av].scan + ".");
+          plan.push(d.backup === "none" ? "Hinweis «kein Backup vorhanden» an den IT-Partner." : "Backups werden geschützt, kein neues Backup gestartet.");
+          plan.push("Ganze Firma trennen (nur IT-Partner/Leitung): Computer" + (d.rds === "yes" ? " und Server" : "") + (d.firewall === "yes" ? ", Internet an der Firewall" : "") + (d.mdm === "none" ? "; Handys nur mit Anleitung" : ", Handys über MDM") + ".");
+          $("plan").innerHTML = plan.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("");
+          var gaps = [];
+          if (d.av === "none") gaps.push("Kein Firmen-Virenschutz");
+          if (d.backup === "none") gaps.push("Kein Backup");
+          if (d.pw === "none") gaps.push("Kein Passwort-Manager");
+          if (d.mdm === "none") gaps.push("Handys nicht verwaltet");
+          if (!d.phone) gaps.push("Kein Notfall-Telefon des IT-Partners hinterlegt");
+          $("gaps").innerHTML = gaps.length ? gaps.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") : '<li style="color:var(--safe);list-style:none;margin-left:-20px;">Keine Lücken – gut aufgestellt.</li>';
+        }
+        $("setup-form").addEventListener("change", explain);
+        $("setup-form").addEventListener("input", explain);
+        $("autodetect").addEventListener("click", function () {
+          radios("av", "eset"); radios("rds", "yes"); radios("mdm", "intune");
+          explain();
+          toast("Test-Version: Erkannt wurden ESET (über das Windows-Sicherheitscenter), ein RDS-Server und Intune. Backup und Passwort-Manager bitte selbst wählen.");
+        });
+        $("setup-save").addEventListener("click", function () {
+          var d = draft();
+          CONFIG = d;
+          IT_PARTNER = d.it;
+          document.querySelectorAll(".it-name").forEach(function (el) { el.textContent = IT_PARTNER; });
+          renderChecks(); renderDevices(); renderIncidentTexts();
+          addFeed("Seeblick: Einrichtung geändert – " + AV[d.av].name + ", Backup: " + BACKUP[d.backup].name + ", Passwort-Manager: " + PW[d.pw].name + ".");
+          toast("Einrichtung gespeichert. Die Mitarbeiter-Ansicht und der Notfall-Ablauf sind angepasst.");
+        });
+
+        document.querySelectorAll(".it-name").forEach(function (el) { el.textContent = IT_PARTNER; });
+        renderChecks();
+        renderDevices();
+        renderIncidentTexts();
+      })();
+    </script>
+  </body>
+</html>
