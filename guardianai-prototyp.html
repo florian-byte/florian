@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>GuardianAI – Prototyp 2</title>
+    <!-- Bewusst keine Schriften von Google laden: Das würde die IP-Adresse an Google senden.
+         Für die echte App «Atkinson Hyperlegible» selbst hosten (z. B. /fonts/…woff2). -->
+    <style>
+      :root {
+        --bg: #eef3f5;
+        --surface: #ffffff;
+        --surface-2: #e3ecef;
+        --ink: #12242e;
+        --muted: #3d5563;
+        --border: #c9d6dc;
+        --primary: #0a5563;
+        --primary-dark: #07424d;
+        --primary-ink: #ffffff;
+        --safe: #146c43;
+        --safe-bg: #dff3e7;
+        --warn: #8a5a00;
+        --warn-bg: #fdeed0;
+        --danger: #a61c14;
+        --danger-bg: #fbe3e0;
+        --focus: #b3540a;
+        --radius: 18px;
+      }
+      html[data-theme="dark"] {
+        --bg: #0c161c;
+        --surface: #15242d;
+        --surface-2: #1d323e;
+        --ink: #edf5f8;
+        --muted: #b9d0da;
+        --border: #33505e;
+        --primary: #57b7c9;
+        --primary-dark: #8fd0dd;
+        --primary-ink: #07232b;
+        --safe: #6fd598;
+        --safe-bg: #143527;
+        --warn: #f2c14e;
+        --warn-bg: #3d2f0d;
+        --danger: #ff9d94;
+        --danger-bg: #3f1a16;
+        --focus: #ffb37a;
+        color-scheme: dark;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; font-size: 16px; }
+      html.large-text { font-size: 20px; }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        * { animation: none !important; transition: none !important; }
+      }
+      body {
+        margin: 0;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+        font-size: 1.1875rem;
+        line-height: 1.55;
+      }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 20px 18px 56px; }
+      a { color: var(--primary); }
+      :focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+      .hidden { display: none !important; }
+
+      /* ---------- Kopf ---------- */
+      .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; margin: 6px 0 22px; }
+      .brand { display: flex; align-items: center; gap: 12px; }
+      .brand svg { flex: none; }
+      .brand-name { font-size: 1.35rem; font-weight: 700; }
+      .brand-sub { color: var(--muted); font-size: 1rem; }
+      .font-toggle {
+        margin-left: auto;
+        font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer;
+        min-height: 52px; padding: 10px 20px;
+        border: 2px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink);
+      }
+      .font-toggle[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+
+      h1 { font-size: clamp(2rem, 7vw, 2.8rem); line-height: 1.12; margin: 0 0 14px; }
+      .lead { font-size: 1.2rem; color: var(--muted); margin: 0 0 22px; max-width: 34em; }
+      .lead strong { color: var(--ink); }
+
+      .nav-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 30px; }
+      .nav-chips a {
+        display: inline-flex; align-items: center; min-height: 52px; padding: 10px 20px;
+        background: var(--surface); color: var(--ink);
+        border: 2px solid var(--border); border-radius: 999px;
+        text-decoration: none; font-weight: 700; font-size: 1.05rem;
+      }
+
+      /* ---------- Abschnitte ---------- */
+      section { margin-bottom: 40px; }
+      h2 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 8px; display: flex; align-items: center; gap: 12px; }
+      h2 svg { flex: none; }
+      .section-intro { color: var(--muted); margin: 0 0 18px; font-size: 1.08rem; }
+      .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
+
+      .privacy-box {
+        display: flex; gap: 12px; align-items: flex-start;
+        background: var(--surface-2); border: 1px solid var(--border);
+        border-radius: var(--radius); padding: 14px 16px; margin-bottom: 18px;
+      }
+      .privacy-box svg { flex: none; margin-top: 3px; color: var(--primary); }
+      .privacy-box p { margin: 0; font-size: 1.05rem; }
+      details.more { margin: 6px 0 0; }
+      details.more summary {
+        display: inline-flex; align-items: center; min-height: 48px;
+        color: var(--primary); font-weight: 700; font-size: 1.05rem; text-decoration: underline; cursor: pointer;
+      }
+      details.more ul { margin: 4px 0 0; padding-left: 22px; color: var(--muted); font-size: 1rem; }
+      details.more li { margin-bottom: 6px; }
+
+      /* ---------- Prüfart ---------- */
+      .mode-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+      .mode-btn {
+        display: flex; flex-direction: column; align-items: center; gap: 6px;
+        padding: 14px 10px; min-height: 88px;
+        background: var(--surface-2); color: var(--ink);
+        border: 2px solid var(--border); border-radius: var(--radius);
+        font: inherit; font-weight: 700; font-size: 1.05rem; cursor: pointer; text-align: center;
+      }
+      .mode-btn small { font-weight: 400; color: var(--muted); font-size: 1rem; }
+      .mode-btn[aria-pressed="true"] { border-color: var(--primary); background: var(--surface); box-shadow: inset 0 0 0 2px var(--primary); }
+
+      label.field-label { display: block; font-weight: 700; margin-bottom: 8px; font-size: 1.08rem; }
+      textarea {
+        width: 100%; font: inherit; color: var(--ink);
+        background: var(--surface); border: 2px solid var(--border);
+        border-radius: 12px; padding: 14px; min-height: 130px; resize: vertical;
+      }
+      textarea::placeholder { color: var(--muted); }
+      .hint { color: var(--muted); font-size: 1rem; margin: 8px 0 0; }
+
+      .big-btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+        width: 100%; min-height: 62px; margin-top: 16px;
+        background: var(--primary); color: var(--primary-ink);
+        border: none; border-radius: 14px; text-decoration: none;
+        font: inherit; font-size: 1.2rem; font-weight: 700; cursor: pointer; padding: 14px 20px;
+      }
+      .big-btn:hover { background: var(--primary-dark); }
+      html[data-theme="dark"] .big-btn:hover { background: var(--primary); filter: brightness(1.12); }
+      .big-btn.secondary { background: var(--surface); color: var(--ink); border: 2px solid var(--border); }
+      .big-btn.secondary:hover { border-color: var(--primary); background: var(--surface); }
+      .big-btn.danger { background: var(--danger); color: #fff; }
+      html[data-theme="dark"] .big-btn.danger { color: #2a0b08; }
+
+      .examples { margin-top: 22px; border-top: 1px solid var(--border); padding-top: 6px; }
+      .examples summary {
+        display: flex; align-items: center; min-height: 52px; cursor: pointer;
+        font-weight: 700; font-size: 1.08rem; color: var(--primary);
+      }
+      .example-btn {
+        display: block; width: 100%; text-align: left;
+        font: inherit; font-size: 1rem; line-height: 1.45;
+        background: var(--surface-2); color: var(--ink);
+        border: 2px solid var(--border); border-radius: 12px;
+        padding: 14px 16px; margin-top: 10px; cursor: pointer; min-height: 52px;
+      }
+      .example-btn:hover { border-color: var(--primary); }
+      .example-btn .tag { display: inline-block; font-weight: 700; margin-bottom: 4px; }
+
+      /* ---------- Foto ---------- */
+      .dropzone { border: 3px dashed var(--border); border-radius: var(--radius); padding: 22px 18px; text-align: center; background: var(--surface-2); }
+      .dropzone p { margin: 10px 0 16px; }
+      .file-label {
+        display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 12px 22px;
+        background: var(--primary); color: var(--primary-ink);
+        border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 1.05rem;
+      }
+      input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+      input[type="file"]:focus-visible + .file-label { outline: 4px solid var(--focus); outline-offset: 2px; }
+      .link-btn { font: inherit; font-size: 1rem; background: none; border: none; padding: 4px; color: var(--primary); text-decoration: underline; cursor: pointer; min-height: 44px; }
+      #photo-preview { display: none; margin-top: 18px; }
+      #photo-preview img { max-width: 100%; border-radius: 12px; border: 1px solid var(--border); display: block; margin: 0 auto; }
+      .sms-mock { max-width: 340px; margin: 0 auto; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+      .sms-mock .from { font-weight: 700; font-size: 1rem; margin-bottom: 6px; }
+      .sms-mock .body { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; font-size: 1rem; }
+      .sms-mock .time { color: var(--muted); font-size: 1rem; margin-top: 6px; text-align: right; }
+
+      .questions { display: none; margin-top: 22px; }
+      .questions h3 { font-size: 1.2rem; margin: 0 0 6px; }
+      .q-block { border-top: 1px solid var(--border); padding: 16px 0 6px; }
+      .q-block p { margin: 0 0 10px; font-weight: 700; }
+      .q-answers { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+      .q-btn {
+        min-height: 54px; font: inherit; font-weight: 700; font-size: 1.05rem;
+        background: var(--surface); color: var(--ink);
+        border: 2px solid var(--border); border-radius: 12px; cursor: pointer;
+      }
+      .q-btn[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+
+      /* ---------- Ergebnis ---------- */
+      #result { display: none; margin-top: 22px; border-radius: var(--radius); padding: 24px; border: 2px solid; }
+      #result:focus { outline: none; }
+      #result.safe { background: var(--safe-bg); border-color: var(--safe); }
+      #result.warn { background: var(--warn-bg); border-color: var(--warn); }
+      #result.danger { background: var(--danger-bg); border-color: var(--danger); }
+      #result .verdict { display: flex; align-items: center; gap: 14px; font-size: 1.5rem; font-weight: 700; line-height: 1.2; margin-bottom: 8px; }
+      #result .verdict-sub { font-size: 1.08rem; margin: 0 0 16px; }
+      #result h3 { margin: 18px 0 8px; font-size: 1.15rem; }
+      #result ul { margin: 0; padding-left: 22px; }
+      #result li { margin-bottom: 8px; }
+      #result .limit-note { font-weight: 700; margin: 16px 0 0; }
+      .share-box { margin-top: 20px; padding-top: 16px; border-top: 1px solid currentColor; border-color: var(--border); }
+      .share-box p { margin: 0 0 4px; }
+      .scanning { display: none; margin-top: 22px; text-align: center; padding: 22px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+      .scanning .bar { height: 14px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 14px; }
+      .scanning .bar i { display: block; height: 100%; width: 40%; background: var(--primary); border-radius: 999px; animation: slide 1s ease-in-out infinite alternate; }
+      @keyframes slide { from { transform: translateX(-30%);} to { transform: translateX(190%);} }
+
+      .ampel-dots { display: inline-flex; gap: 7px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 8px 11px; flex: none; }
+      .ampel-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--surface-2); border: 2px solid var(--border); opacity: .55; flex: none; }
+      .ampel-dot.active { opacity: 1; width: 24px; height: 24px; }
+      .ampel-dot.red.active { background: #c1271b; border-color: #c1271b; }
+      .ampel-dot.yellow.active { background: #e8a100; border-color: #b97d00; }
+      .ampel-dot.green.active { background: #1d8a4e; border-color: #146c43; }
+
+      /* ---------- Anruf ---------- */
+      .call-steps { margin: 0; padding-left: 24px; }
+      .call-steps li { margin-bottom: 12px; }
+
+      /* ---------- Regeln & Notfall ---------- */
+      .rules { list-style: none; margin: 0; padding: 0; }
+      .rules li { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid var(--border); align-items: flex-start; }
+      .rules li:first-child { border-top: none; padding-top: 2px; }
+      .rules .n {
+        flex: none; width: 40px; height: 40px; border-radius: 50%;
+        background: var(--primary); color: var(--primary-ink);
+        display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem;
+      }
+      .rules p { margin: 4px 0 0; }
+      .rules strong { display: block; font-size: 1.08rem; }
+      .emergency { background: var(--danger-bg); border: 2px solid var(--danger); border-radius: var(--radius); padding: 22px; }
+      .emergency h2 { color: var(--danger); }
+      .emergency ol { margin: 10px 0 0; padding-left: 24px; }
+      .emergency li { margin-bottom: 12px; }
+      .emergency .big-btn { margin-top: 8px; }
+
+      /* ---------- Familien-Ansicht ---------- */
+      .view-banner {
+        background: var(--primary); color: var(--primary-ink);
+        border-radius: var(--radius); padding: 16px 20px; margin-bottom: 22px;
+      }
+      .view-banner p { margin: 0; }
+      .view-banner button { margin-top: 10px; font: inherit; font-weight: 700; min-height: 48px; padding: 8px 16px; border-radius: 10px; border: 2px solid var(--primary-ink); background: transparent; color: var(--primary-ink); cursor: pointer; }
+      .demo-note { display: inline-block; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 14px; font-size: 1rem; color: var(--muted); margin-bottom: 16px; }
+      #family-alert { display: none; background: var(--danger-bg); border: 2px solid var(--danger); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 18px; }
+      #family-alert strong { font-size: 1.12rem; }
+      #family-alert p { margin: 6px 0 0; }
+
+      .member { display: flex; gap: 16px; align-items: flex-start; padding: 18px 0; border-top: 1px solid var(--border); }
+      .member:first-of-type { border-top: none; padding-top: 4px; }
+      .avatar {
+        flex: none; width: 56px; height: 56px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 700; font-size: 1.25rem;
+        background: var(--surface-2); color: var(--ink); border: 2px solid var(--border);
+      }
+      .member-body { flex: 1; min-width: 0; }
+      .member-name { font-weight: 700; font-size: 1.12rem; }
+      .member-status { display: flex; gap: 12px; align-items: center; margin: 8px 0 4px; }
+      .member-status .ampel-dots { padding: 6px 9px; }
+      .member-status .ampel-dot { width: 14px; height: 14px; }
+      .member-status .ampel-dot.active { width: 20px; height: 20px; }
+      .member-meta { color: var(--muted); font-size: 1rem; margin: 2px 0 0; }
+      .praise { color: var(--safe); font-weight: 700; margin: 6px 0 0; }
+      .consent-row { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 10px; color: var(--muted); font-size: 1rem; }
+      .small-btn {
+        font: inherit; font-size: 1rem; font-weight: 700; min-height: 48px; padding: 8px 16px;
+        border-radius: 10px; border: 2px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer;
+      }
+      .member.revoked .member-status, .member.revoked .praise { display: none; }
+
+      .feed { list-style: none; margin: 6px 0 0; padding: 0; }
+      .feed li { display: flex; gap: 12px; padding: 13px 0; border-top: 1px solid var(--border); align-items: flex-start; }
+      .feed li:first-child { border-top: none; }
+      .feed .when { color: var(--muted); font-size: 1rem; white-space: nowrap; padding-top: 2px; min-width: 112px; }
+      .feed .what strong { display: block; }
+      @media (max-width: 560px) {
+        .feed li { flex-direction: column; gap: 2px; }
+        .feed .when { min-width: 0; white-space: normal; }
+      }
+
+      footer { color: var(--muted); font-size: 1rem; text-align: center; margin-top: 8px; }
+      footer .footer-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 14px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <div class="topbar">
+        <div class="brand">
+          <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true" style="color:var(--primary)"><path d="M24 3 7 9v13c0 11 7.2 19.4 17 23 9.8-3.6 17-12 17-23V9L24 3z" fill="currentColor"/><path d="M16.5 24.5 22 30l10.5-11" stroke="var(--primary-ink)" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div>
+            <div class="brand-name">GuardianAI</div>
+            <div class="brand-sub">Ihr Schutz vor Betrug im Internet</div>
+          </div>
+        </div>
+        <button type="button" class="font-toggle" id="font-toggle" aria-pressed="false">Schrift grösser</button>
+      </div>
+
+      <!-- =================================================================
+           ANSICHT 1: FÜR SIE (Person, die eine Nachricht bekommen hat)
+           ================================================================= -->
+      <main id="view-me">
+        <h1>Ist diese Nachricht echt – oder Betrug?</h1>
+        <p class="lead">Betrüger verschicken jeden Tag täuschend echte SMS, E-Mails und Briefe. <strong>Fügen Sie hier eine verdächtige Nachricht ein</strong> – GuardianAI zeigt Ihnen typische Warnzeichen und sagt, was Sie tun können.</p>
+
+        <nav class="nav-chips" aria-label="Bereiche">
+          <a href="#pruefen">Nachricht prüfen</a>
+          <a href="#anruf">Seltsamer Anruf?</a>
+          <a href="#notfall">Schon etwas passiert?</a>
+        </nav>
+
+        <!-- ============ PRÜFEN ============ -->
+        <section id="pruefen" aria-labelledby="h-pruefen">
+          <h2 id="h-pruefen">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            Nachricht prüfen
+          </h2>
+
+          <div class="privacy-box">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            <div>
+              <p><strong>Ihre Nachricht bleibt auf diesem Gerät.</strong> Die Prüfung läuft direkt hier im Browser. Nichts wird verschickt oder gespeichert. Ihre Familie sieht nur dann ein Ergebnis, wenn Sie es selbst teilen.</p>
+              <details class="more">
+                <summary>Genauer erklärt</summary>
+                <ul>
+                  <li><strong>Der Text Ihrer Nachricht</strong> wird nicht gespeichert und nicht weitergegeben. Wenn Sie die Seite schliessen, ist er weg.</li>
+                  <li><strong>Wenn Sie ein Ergebnis teilen,</strong> sieht Ihre Familie nur: die Ampelfarbe, die Uhrzeit und die Art der Nachricht (zum Beispiel «Paket-Nachricht»). Nie den Text.</li>
+                  <li><strong>Sie bestimmen, mit wem Sie teilen.</strong> Sie können das Teilen jederzeit beenden. Dann werden alle geteilten Ergebnisse bei Ihrer Familie gelöscht.</li>
+                  <li><strong>Ein Foto</strong> wird nur auf Ihrem Bildschirm angezeigt. Es wird nicht hochgeladen.</li>
+                  <li><strong>Wichtig:</strong> GuardianAI erkennt typische Warnzeichen, aber nicht jeden Betrug. Im Zweifel fragen Sie immer nach.</li>
+                </ul>
+              </details>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="mode-toggle" role="group" aria-label="Wie möchten Sie prüfen?">
+              <button type="button" class="mode-btn" id="mode-link" aria-pressed="true">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>
+                Text einfügen
+                <small>Nachricht hineinkopieren</small>
+              </button>
+              <button type="button" class="mode-btn" id="mode-foto" aria-pressed="false">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                Brief oder Bild
+                <small>Selbst-Check mit 3 Fragen</small>
+              </button>
+            </div>
+
+            <!-- Text-Panel -->
+            <div id="panel-link">
+              <label class="field-label" for="check-input">Fügen Sie hier die verdächtige Nachricht ein:</label>
+              <textarea id="check-input" placeholder="Zum Beispiel den ganzen Text der SMS oder E-Mail …"></textarea>
+              <p class="hint">Tippen Sie in der Nachricht lange auf den Text, wählen Sie «Kopieren» und tippen Sie dann lange in dieses Feld und wählen «Einfügen». Den Link in der Nachricht bitte <strong>nicht</strong> antippen.</p>
+
+              <button type="button" class="big-btn" id="analyze-btn">
+                <svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 7 9v13c0 11 7.2 19.4 17 23 9.8-3.6 17-12 17-23V9L24 3z" fill="currentColor" opacity=".35"/><path d="M16.5 24.5 22 30l10.5-11" stroke="currentColor" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Jetzt prüfen
+              </button>
+
+              <details class="examples">
+                <summary>Zuerst ausprobieren? Beispiel-Nachrichten</summary>
+                <button type="button" class="example-btn" data-example="sms">
+                  <span class="tag">SMS von der «Bank»</span><br />
+                  «PostFinance: Ihr Konto wurde gesperrt. Bestätigen Sie Ihre Daten innerhalb von 24 Stunden …»
+                </button>
+                <button type="button" class="example-btn" data-example="paket">
+                  <span class="tag">Paket-Nachricht</span><br />
+                  «DHL: Ihr Paket wartet. Zahlen Sie 1.95 CHF Zollgebühren über diesen Link …»
+                </button>
+                <button type="button" class="example-btn" data-example="kind">
+                  <span class="tag">WhatsApp vom ‹Kind›</span><br />
+                  «Hallo Mami, das ist meine neue Nummer. Mein Handy ist kaputt …»
+                </button>
+                <button type="button" class="example-btn" data-example="rueckruf">
+                  <span class="tag">Rückruf-Bitte der «Bank»</span><br />
+                  «Ihre Bank: Auffällige Zahlung festgestellt. Rufen Sie uns sofort an unter …»
+                </button>
+                <button type="button" class="example-btn" data-example="echt">
+                  <span class="tag">Normale Nachricht</span><br />
+                  «Hallo Anna, wir sehen uns morgen um 10 Uhr beim Kaffee. Liebe Grüsse, Peter»
+                </button>
+              </details>
+            </div>
+
+            <!-- Foto-Panel -->
+            <div id="panel-foto" class="hidden">
+              <div class="dropzone">
+                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>
+                <p>Machen Sie ein Foto vom Brief oder ein Bildschirmfoto der Nachricht. Sie sehen es dann hier gross – und beantworten 3 kurze Fragen dazu.</p>
+                <input type="file" id="photo-input" accept="image/*" />
+                <label class="file-label" for="photo-input">Foto auswählen</label>
+                <p class="hint" style="margin-top:14px;">Kein Foto zur Hand? <button type="button" class="link-btn" id="demo-photo-btn">Beispiel ansehen</button></p>
+              </div>
+
+              <div id="photo-preview">
+                <img id="preview-img" alt="Ihr Foto der verdächtigen Nachricht" />
+                <div id="preview-mock" class="hidden">
+                  <div class="sms-mock" role="img" aria-label="Beispiel-SMS von +41 76 555 01 99: Ihr TWINT-Konto wird heute um Mitternacht gesperrt! Melden Sie sich sofort an und geben Sie Ihren PIN ein, um das zu verhindern: twint-sicherheitscheck.com">
+                    <div class="from">+41 76 555 01 99 · SMS</div>
+                    <div class="body">Ihr TWINT-Konto wird heute um Mitternacht gesperrt! Melden Sie sich sofort an und geben Sie Ihren PIN ein, um das zu verhindern: twint-sicherheitscheck.com</div>
+                    <div class="time">Heute, 09:41</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="questions" id="photo-questions">
+                <h3>Drei kurze Fragen zum Bild</h3>
+                <p class="hint" style="margin-top:0;">GuardianAI kann das Bild noch nicht selbst lesen. Schauen Sie es sich an. Wenn Sie unsicher sind, wählen Sie «Weiss nicht» – das ist völlig in Ordnung.</p>
+                <div class="q-block" data-q="0">
+                  <p>1. Werden Sie nach Passwort, PIN, Code oder Kartennummer gefragt?</p>
+                  <div class="q-answers">
+                    <button type="button" class="q-btn" data-val="ja" aria-pressed="false">Ja</button>
+                    <button type="button" class="q-btn" data-val="nein" aria-pressed="false">Nein</button>
+                    <button type="button" class="q-btn" data-val="weiss-nicht" aria-pressed="false">Weiss nicht</button>
+                  </div>
+                </div>
+                <div class="q-block" data-q="1">
+                  <p>2. Drängt die Nachricht zur Eile – zum Beispiel «sofort», «heute noch» oder eine drohende Sperrung?</p>
+                  <div class="q-answers">
+                    <button type="button" class="q-btn" data-val="ja" aria-pressed="false">Ja</button>
+                    <button type="button" class="q-btn" data-val="nein" aria-pressed="false">Nein</button>
+                    <button type="button" class="q-btn" data-val="weiss-nicht" aria-pressed="false">Weiss nicht</button>
+                  </div>
+                </div>
+                <div class="q-block" data-q="2">
+                  <p>3. Haben Sie diese Nachricht erwartet – von jemandem, den Sie kennen?</p>
+                  <div class="q-answers">
+                    <button type="button" class="q-btn" data-val="nein" aria-pressed="false">Ja, erwartet</button>
+                    <button type="button" class="q-btn" data-val="ja" aria-pressed="false">Nein</button>
+                    <button type="button" class="q-btn" data-val="weiss-nicht" aria-pressed="false">Weiss nicht</button>
+                  </div>
+                </div>
+                <button type="button" class="big-btn" id="photo-analyze-btn">Einschätzung anzeigen</button>
+              </div>
+            </div>
+
+            <div class="scanning" id="scanning" role="status" aria-live="polite">
+              <strong>Einen Moment – die Nachricht wird geprüft …</strong>
+              <div class="bar" aria-hidden="true"><i></i></div>
+            </div>
+
+            <div id="result" tabindex="-1" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <!-- ============ ANRUF ============ -->
+        <section id="anruf" aria-labelledby="h-anruf">
+          <h2 id="h-anruf">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>
+            Seltsamer Anruf bekommen?
+          </h2>
+          <p class="section-intro">Jemand ruft an und sagt, ein Angehöriger hatte einen Unfall, die Polizei brauche Ihr Geld, oder Ihre Bank müsse Ihr Konto «sichern»?</p>
+          <div class="card">
+            <ol class="call-steps">
+              <li><strong>Legen Sie auf.</strong> Das ist nicht unhöflich. Echte Polizisten und Banken verstehen das.</li>
+              <li><strong>Rufen Sie Ihre Familie selbst an</strong> – unter der Nummer, die Sie schon kennen. Nicht unter einer Nummer, die der Anrufer Ihnen gibt.</li>
+              <li><strong>Geben Sie niemandem Geld, Schmuck oder Karten.</strong> Die Polizei holt nie Geld oder Wertsachen bei Ihnen ab.</li>
+              <li><strong>Will jemand jetzt gerade zu Ihnen kommen?</strong> Rufen Sie die Polizei unter 117 an.</li>
+            </ol>
+            <a class="big-btn secondary" href="tel:117">Polizei anrufen: 117</a>
+          </div>
+        </section>
+
+        <!-- ============ REGELN ============ -->
+        <section aria-labelledby="h-regeln">
+          <h2 id="h-regeln">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Die 6 goldenen Regeln
+          </h2>
+          <p class="section-intro">Wenn Sie sich diese sechs Dinge merken, sind Sie gegen die meisten Betrugsversuche geschützt.</p>
+          <div class="card">
+            <ol class="rules">
+              <li><span class="n" aria-hidden="true">1</span><p><strong>Keine Eile.</strong> Echte Banken und Behörden setzen Sie nie unter Zeitdruck. Betrüger schon.</p></li>
+              <li><span class="n" aria-hidden="true">2</span><p><strong>Nie Passwort, PIN oder Code weitergeben.</strong> Keine Bank fragt per SMS, E-Mail oder Telefon danach – auch nicht nach Ihrer Kartennummer.</p></li>
+              <li><span class="n" aria-hidden="true">3</span><p><strong>Links nicht antippen.</strong> Öffnen Sie die App oder Webseite Ihrer Bank immer selbst – nie über einen Link aus einer Nachricht.</p></li>
+              <li><span class="n" aria-hidden="true">4</span><p><strong>Absender genau ansehen.</strong> Betrüger nutzen fast echte Namen, zum Beispiel «postfinance-sicher» statt der echten Adresse Ihrer Bank.</p></li>
+              <li><span class="n" aria-hidden="true">5</span><p><strong>Im Zweifel: selbst anrufen.</strong> Nehmen Sie die Nummer von Ihrer Karte oder einem echten Brief – nie die Nummer aus der verdächtigen Nachricht.</p></li>
+              <li><span class="n" aria-hidden="true">6</span><p><strong>Darüber reden ist klug.</strong> Fragen Sie jemanden aus der Familie. Niemand muss das alleine entscheiden.</p></li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- ============ NOTFALL ============ -->
+        <section id="notfall" aria-labelledby="h-notfall">
+          <div class="emergency">
+            <h2 id="h-notfall">Schon etwas passiert? Das ist jetzt wichtig:</h2>
+            <ol>
+              <li><strong>Bleiben Sie ruhig.</strong> Brechen Sie jeden Kontakt mit dem Betrüger ab – nicht antworten, nicht zurückrufen.</li>
+              <li><strong>Rufen Sie sofort Ihre Bank an</strong> und lassen Sie Karte und Konto sperren. Die Nummer steht auf der Rückseite Ihrer Karte.</li>
+              <li><strong>Ändern Sie Ihre Passwörter</strong> – zuerst E-Mail und E-Banking. Am besten zusammen mit jemandem aus der Familie.</li>
+              <li><strong>Erstatten Sie Anzeige</strong> bei Ihrem Polizeiposten. Sie können den Betrug auch beim Bundesamt für Cybersicherheit (BACS) melden: <a href="https://www.ncsc.admin.ch/" rel="noopener">ncsc.admin.ch</a>, dort auf «Melden».</li>
+              <li><strong>Sprechen Sie mit Ihrer Familie.</strong> Das ist kein Grund, sich zu schämen – Betrüger sind Profis und täuschen jeden Tag viele Menschen.</li>
+            </ol>
+            <a class="big-btn danger" href="tel:117">Bei akuter Gefahr: Polizei 117</a>
+            <button type="button" class="big-btn secondary" id="call-family-btn">Lena anrufen (Ihre Tochter)</button>
+            <p class="hint hidden" id="call-family-note">Im Prototyp wird hier Lenas Nummer gewählt. In der echten App tragen Sie dafür eine Vertrauensperson ein.</p>
+          </div>
+        </section>
+      </main>
+
+      <!-- =================================================================
+           ANSICHT 2: FÜR ANGEHÖRIGE
+           ================================================================= -->
+      <main id="view-family" class="hidden">
+        <div class="view-banner">
+          <p><strong>Ansicht für Angehörige.</strong> So sieht Lena die Familie auf ihrem eigenen Handy. Anna und Peter sehen diese Seite nicht.</p>
+          <button type="button" id="back-to-me">Zurück zur Prüfung</button>
+        </div>
+
+        <section aria-labelledby="h-familie">
+          <h2 id="h-familie">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Familien-Übersicht
+          </h2>
+          <p class="section-intro">Hier sehen Sie die Ergebnisse, die Anna und Peter mit Ihnen geteilt haben. Die Farbe beschreibt die <strong>Nachricht</strong> – nicht die Person.</p>
+          <span class="demo-note">Beispiel-Daten</span>
+
+          <div id="family-alert" role="alert">
+            <strong>Anna hat eine Betrugs-Nachricht erkannt und mit Ihnen geteilt</strong>
+            <p id="family-alert-text">Rufen Sie kurz an – nicht um zu kontrollieren, sondern um zu loben und zu fragen, ob alles in Ordnung ist.</p>
+            <button type="button" class="big-btn" id="call-anna-btn" style="margin-top:12px;">Anna anrufen</button>
+            <p class="hint hidden" id="call-anna-note">Im Prototyp wird hier Annas Nummer gewählt.</p>
+          </div>
+
+          <div class="card" style="margin-bottom:18px;">
+            <div class="member" id="member-anna">
+              <div class="avatar" aria-hidden="true">A</div>
+              <div class="member-body">
+                <span class="member-name">Anna (Mutter)</span>
+                <div class="member-status" id="anna-status">
+                  <span class="ampel-dots" aria-hidden="true"><span class="ampel-dot red"></span><span class="ampel-dot yellow"></span><span class="ampel-dot green active"></span></span>
+                  <span><strong>Letzte geteilte Nachricht: unauffällig</strong></span>
+                </div>
+                <p class="member-meta" id="anna-meta">Heute, 09:12</p>
+                <p class="praise hidden" id="anna-praise">Gut gemacht: Anna hat nicht reagiert, sondern zuerst geprüft.</p>
+                <div class="consent-row">
+                  <span class="consent-text">Teilt Ergebnisse mit Ihnen seit 12. November 2026.</span>
+                  <button type="button" class="small-btn revoke-btn" data-member="anna">Keine Ergebnisse mehr erhalten</button>
+                </div>
+              </div>
+            </div>
+            <div class="member" id="member-peter">
+              <div class="avatar" aria-hidden="true">P</div>
+              <div class="member-body">
+                <span class="member-name">Peter (Vater)</span>
+                <div class="member-status">
+                  <span class="ampel-dots" aria-hidden="true"><span class="ampel-dot red active"></span><span class="ampel-dot yellow"></span><span class="ampel-dot green"></span></span>
+                  <span><strong>Letzte geteilte Nachricht: Betrug erkannt</strong> (Paket-Nachricht)</span>
+                </div>
+                <p class="member-meta">Gestern, 18:40</p>
+                <p class="praise">Gut gemacht: Peter hat nichts angetippt und die Nachricht gelöscht.</p>
+                <div class="consent-row">
+                  <span class="consent-text">Teilt Ergebnisse mit Ihnen seit 12. November 2026.</span>
+                  <button type="button" class="small-btn revoke-btn" data-member="peter">Keine Ergebnisse mehr erhalten</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 6px; font-size:1.25rem;">Zuletzt mit Ihnen geteilt</h3>
+            <ul class="feed" id="activity-feed">
+              <li>
+                <span class="when">Heute 09:12</span>
+                <span class="what"><strong>Anna hat ein Ergebnis geteilt</strong>Unauffällig.</span>
+              </li>
+              <li>
+                <span class="when">Gestern 18:40</span>
+                <span class="what"><strong>Peter hat ein Ergebnis geteilt</strong>Betrug erkannt (Paket-Nachricht).</span>
+              </li>
+            </ul>
+            <p class="hint">Sie sehen nie den Text einer Nachricht – nur die Farbe, die Zeit und die Art der Nachricht.</p>
+          </div>
+        </section>
+      </main>
+
+      <footer>
+        <div class="footer-actions">
+          <button type="button" class="small-btn" id="to-family">Für Angehörige: Familien-Ansicht</button>
+          <button type="button" class="small-btn" id="theme-toggle" aria-pressed="false">Dunkle Ansicht</button>
+        </div>
+        GuardianAI · Prototyp 2 zum Ausprobieren. Die Prüfung erkennt typische Warnzeichen, aber nicht jeden Betrug.
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* Wer prüft gerade? Im Prototyp fest: Anna. Ihre Vertrauensperson: Lena. */
+        var CHECKER = "Anna";
+        var TRUSTED = "Lena";
+
+        /* ---------- Darstellung ---------- */
+        var fontToggle = document.getElementById("font-toggle");
+        fontToggle.addEventListener("click", function () {
+          var large = document.documentElement.classList.toggle("large-text");
+          fontToggle.setAttribute("aria-pressed", String(large));
+          fontToggle.textContent = large ? "Schrift normal" : "Schrift grösser";
+        });
+        var themeToggle = document.getElementById("theme-toggle");
+        themeToggle.addEventListener("click", function () {
+          var dark = document.documentElement.getAttribute("data-theme") !== "dark";
+          if (dark) document.documentElement.setAttribute("data-theme", "dark");
+          else document.documentElement.removeAttribute("data-theme");
+          themeToggle.setAttribute("aria-pressed", String(dark));
+          themeToggle.textContent = dark ? "Helle Ansicht" : "Dunkle Ansicht";
+        });
+
+        /* ---------- Ansicht wechseln ---------- */
+        var viewMe = document.getElementById("view-me");
+        var viewFamily = document.getElementById("view-family");
+        var toFamily = document.getElementById("to-family");
+        function showFamily(on) {
+          viewMe.classList.toggle("hidden", on);
+          viewFamily.classList.toggle("hidden", !on);
+          toFamily.classList.toggle("hidden", on);
+          window.scrollTo(0, 0);
+          (on ? document.getElementById("h-familie") : document.getElementById("h-pruefen")).setAttribute("tabindex", "-1");
+          (on ? document.getElementById("h-familie") : document.querySelector("#view-me h1")).focus();
+        }
+        document.querySelector("#view-me h1").setAttribute("tabindex", "-1");
+        toFamily.addEventListener("click", function () { showFamily(true); });
+        document.getElementById("back-to-me").addEventListener("click", function () { showFamily(false); });
+
+        document.getElementById("call-anna-btn").addEventListener("click", function () {
+          document.getElementById("call-anna-note").classList.remove("hidden");
+        });
+        document.getElementById("call-family-btn").addEventListener("click", function () {
+          document.getElementById("call-family-note").classList.remove("hidden");
+        });
+
+        /* ---------- Prüfart ---------- */
+        var modeLink = document.getElementById("mode-link");
+        var modeFoto = document.getElementById("mode-foto");
+        var panelLink = document.getElementById("panel-link");
+        var panelFoto = document.getElementById("panel-foto");
+        function setMode(foto) {
+          modeLink.setAttribute("aria-pressed", String(!foto));
+          modeFoto.setAttribute("aria-pressed", String(foto));
+          panelLink.classList.toggle("hidden", foto);
+          panelFoto.classList.toggle("hidden", !foto);
+          hideResult();
+        }
+        modeLink.addEventListener("click", function () { setMode(false); });
+        modeFoto.addEventListener("click", function () { setMode(true); });
+
+        /* ---------- Beispiele ---------- */
+        var EXAMPLES = {
+          sms: "PostFinance: Ihr Konto wurde aus Sicherheitsgründen gesperrt. Bestätigen Sie Ihre Daten innerhalb von 24 Stunden, sonst wird Ihr Konto geschlossen: https://postfinance-sicher-login.xyz/verify – geben Sie dort Ihr Passwort und Ihre Kartennummer ein.",
+          paket: "DHL: Ihr Paket konnte nicht zugestellt werden. Zahlen Sie jetzt 1.95 CHF Zollgebühren, damit es heute noch ankommt: https://dhl-paket-tracking.click/bezahlen",
+          kind: "Hallo Mami, das ist meine neue Nummer. Mein Handy ist kaputt, kannst du mir schnell eine Rechnung bezahlen?",
+          rueckruf: "Ihre Bank: Wir haben eine auffällige Zahlung von 2'480 CHF auf Ihrem Konto festgestellt. Rufen Sie uns sofort an unter 044 505 12 34, damit wir die Zahlung stoppen können.",
+          echt: "Hallo Anna, wir sehen uns morgen um 10 Uhr beim Kaffee im Quartier. Ich bringe Gipfeli mit. Liebe Grüsse, Peter"
+        };
+        var EXAMPLE_KIND = { sms: "Bank-Nachricht", paket: "Paket-Nachricht", kind: "Nachricht vom ‹Kind›", rueckruf: "Bank-Nachricht", echt: "Nachricht" };
+        var input = document.getElementById("check-input");
+        var analyzeBtn = document.getElementById("analyze-btn");
+        document.querySelectorAll(".example-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            input.value = EXAMPLES[btn.getAttribute("data-example")] || "";
+            hideResult();
+            input.scrollIntoView({ behavior: "smooth", block: "center" });
+            analyzeBtn.focus({ preventScroll: true });
+          });
+        });
+
+        /* ---------- Prüfung (Stichwörter, als ganze Wörter) ---------- */
+        var BRANDS = [
+          { name: "PostFinance", words: ["postfinance"], official: ["postfinance.ch"], kind: "Bank-Nachricht" },
+          { name: "TWINT", words: ["twint"], official: ["twint.ch"], kind: "Bank-Nachricht" },
+          { name: "PayPal", words: ["paypal"], official: ["paypal.com", "paypal.ch"], kind: "Bank-Nachricht" },
+          { name: "UBS", words: ["ubs"], official: ["ubs.com", "ubs.ch"], kind: "Bank-Nachricht" },
+          { name: "Raiffeisen", words: ["raiffeisen"], official: ["raiffeisen.ch"], kind: "Bank-Nachricht" },
+          { name: "Migros Bank", words: ["migrosbank", "migros bank"], official: ["migrosbank.ch"], kind: "Bank-Nachricht" },
+          { name: "Swisscom", words: ["swisscom"], official: ["swisscom.ch"], kind: "Firmen-Nachricht" },
+          { name: "Apple", words: ["apple", "icloud"], official: ["apple.com", "icloud.com"], kind: "Firmen-Nachricht" },
+          { name: "Microsoft", words: ["microsoft", "outlook"], official: ["microsoft.com", "outlook.com", "live.com"], kind: "Firmen-Nachricht" },
+          { name: "Netflix", words: ["netflix"], official: ["netflix.com"], kind: "Firmen-Nachricht" },
+          { name: "Amazon", words: ["amazon"], official: ["amazon.de", "amazon.com", "amazon.ch"], kind: "Firmen-Nachricht" },
+          { name: "DHL", words: ["dhl"], official: ["dhl.ch", "dhl.com", "dhl.de"], kind: "Paket-Nachricht" },
+          { name: "der Schweizerischen Post", words: ["swisspost", "die post", "post.ch"], official: ["post.ch", "swisspost.ch"], kind: "Paket-Nachricht" }
+        ];
+        var OFFICIAL = [];
+        BRANDS.forEach(function (b) { OFFICIAL = OFFICIAL.concat(b.official); });
+
+        var SHORTENERS = ["bit.ly", "tinyurl.com", "t.co", "goo.gl", "rb.gy", "ow.ly", "shorturl.at", "is.gd", "cutt.ly"];
+        var BAD_TLDS = [".xyz", ".top", ".click", ".buzz", ".work", ".live", ".online", ".site", ".fun", ".icu", ".shop", ".info"];
+        /* Auch einige Wörter auf Französisch und Italienisch – Betrüger schreiben in allen Landessprachen. */
+        var URGENCY = ["sofort", "dringend", "innerhalb von 24 stunden", "innerhalb von 48 stunden", "heute noch", "letzte warnung", "umgehend", "jetzt bestätigen", "letzte mahnung",
+          "immédiatement", "urgent", "dans les 24 heures", "subito", "urgente", "entro 24 ore"];
+        var THREATS = ["konto wurde gesperrt", "konto wird geschlossen", "konto wird gesperrt", "wird gesperrt", "wurde gesperrt", "rechtliche schritte", "strafanzeige", "betreibung", "inkasso",
+          "compte bloqué", "compte suspendu", "sera bloqué", "conto bloccato", "sarà bloccato"];
+        var CREDENTIALS = ["passwort", "pin", "pin-code", "kartennummer", "kreditkartennummer", "kartendaten", "kreditkartendaten", "cvv", "prüfziffer", "zugangsdaten", "login-daten", "sicherheitscode", "bestätigungscode", "code eingeben",
+          "mot de passe", "code pin", "numéro de carte", "password", "numero della carta"];
+        var PRIZES = ["sie haben gewonnen", "gewonnen", "erbschaft", "preis wartet", "gutschein gewonnen", "lotterie", "vous avez gagné", "hai vinto"];
+        var BANK_WORDS = ["bank", "konto", "e-banking", "karte", "banque", "compte", "banca", "conto"];
+
+        var LETTER = "a-z0-9äöüéèàâêîôûçß";
+        function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+        /* Findet ein Wort nur als ganzes Wort – «ubs» trifft nicht «Clubs», «pin» nicht «Spinat». */
+        function hasWord(text, phrase) {
+          return new RegExp("(^|[^" + LETTER + "])" + escRe(phrase) + "(?=$|[^" + LETTER + "])", "i").test(text);
+        }
+        function anyWord(text, list) { return list.some(function (p) { return hasWord(text, p); }); }
+
+        function findUrls(text) {
+          var m = text.match(/https?:\/\/[^\s<>"')]+|www\.[^\s<>"')]+|\b[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(\/[^\s<>"')]*)?/gi);
+          return (m || []).filter(function (u) { return !/^\d+(\.\d+)*$/.test(u); });
+        }
+        function isOfficial(host) {
+          return OFFICIAL.some(function (o) { return host === o || host.endsWith("." + o); });
+        }
+
+        function analyze(raw) {
+          var text = raw.toLowerCase();
+          var score = 0;
+          var reasons = [];
+          var kind = "Nachricht";
+          var unknownLink = false;
+          var hosts = [];
+          function add(points, reason) { score += points; if (!reasons.some(function (r) { return r.text === reason; })) reasons.push({ text: reason, points: points }); }
+
+          findUrls(raw).forEach(function (u) {
+            var host = "";
+            try { host = new URL(u.indexOf("://") === -1 ? "https://" + u : u).hostname.toLowerCase(); } catch (e) { host = ""; }
+            if (!host || host.indexOf(".") === -1) return;
+            host = host.replace(/^www\./, "");
+            hosts.push(host);
+            if (isOfficial(host)) return;
+            unknownLink = true;
+            if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) add(35, "Der Link führt zu einer blossen Zahlen-Adresse statt zu einer echten Firma.");
+            if (/^https?:\/\/[^\/]*@/i.test(u)) add(30, "Der Link versteckt die echte Zieladresse (mit einem «@»-Zeichen).");
+            if (host.split(".").some(function (p) { return p.indexOf("xn--") === 0; })) add(25, "Der Link enthält versteckte Sonderzeichen.");
+            if (SHORTENERS.indexOf(host) !== -1) add(20, "Der Link ist verkürzt – man sieht nicht, wohin er wirklich führt.");
+            BAD_TLDS.forEach(function (tld) { if (host.endsWith(tld)) add(20, "Die Endung der Adresse («" + tld + "») wird oft für Betrugsseiten benutzt."); });
+            if ((host.match(/-/g) || []).length >= 2) add(15, "Die Adresse «" + host + "» sieht nicht aus wie eine echte Firmenadresse.");
+          });
+
+          BRANDS.forEach(function (brand) {
+            if (!anyWord(text, brand.words)) return;
+            kind = brand.kind;
+            var fake = hosts.filter(function (h) {
+              var parts = h.split(/[.\-]/);
+              var hasBrand = brand.words.some(function (w) { return parts.indexOf(w.replace(/[ .]/g, "")) !== -1 || (w.length >= 5 && h.indexOf(w.replace(/ /g, "")) !== -1); });
+              return hasBrand && !isOfficial(h);
+            });
+            if (fake.length) add(45, "Der Link führt zu «" + fake[0] + "» – das ist nicht die echte Adresse von " + brand.name + ".");
+          });
+
+          if (anyWord(text, URGENCY)) add(12, "Die Nachricht setzt Sie unter Zeitdruck.");
+          if (anyWord(text, THREATS)) add(18, "Die Nachricht droht Ihnen, zum Beispiel mit einer Sperrung.");
+          if (anyWord(text, CREDENTIALS)) add(30, "Sie werden nach geheimen Daten wie Passwort, PIN oder Kartennummer gefragt. Das macht keine echte Bank.");
+          if (anyWord(text, PRIZES)) add(20, "Ihnen wird ein Gewinn versprochen, obwohl Sie an nichts teilgenommen haben.");
+
+          var newNumber = hasWord(text, "neue nummer") || hasWord(text, "nouveau numéro") || hasWord(text, "nuovo numero");
+          var brokenPhone = /(handy|telefon) ist kaputt/.test(text);
+          var payRequest = /(rechnung|geld|betrag)\s+(bezahlen|überweisen|ueberweisen|senden|schicken)/.test(text);
+          var parentWord = anyWord(text, ["mami", "mama", "papi", "papa"]);
+          if (newNumber && (brokenPhone || payRequest || parentWord)) {
+            kind = "Nachricht vom ‹Kind›";
+            add(50, "Jemand gibt sich als Ihr Kind aus – von einer neuen, unbekannten Nummer. Das ist eine bekannte Betrugsmasche.");
+            if (payRequest) add(1, "Sie sollen schnell etwas bezahlen.");
+          } else if (payRequest && parentWord) {
+            kind = "Nachricht vom ‹Kind›";
+            add(25, "Jemand, der sich als Ihr Kind ausgibt, bittet Sie um eine Zahlung.");
+          }
+
+          var phone = /(\+41|0041|\b0)\s?\d{2}[\s\d]{7,}/.test(raw);
+          var callBack = /(rufen sie|anrufen|zurückrufen|appelez|chiamate)/.test(text);
+          if (phone && callBack && anyWord(text, BANK_WORDS)) {
+            if (kind === "Nachricht") kind = "Bank-Nachricht";
+            add(35, "Sie sollen eine Nummer aus der Nachricht anrufen. Betrüger geben sich am Telefon als Bank aus.");
+          }
+          if (hasWord(text, "lieber kunde") || hasWord(text, "liebe kundin") || hasWord(text, "sehr geehrte damen und herren")) {
+            add(8, "Die Anrede ist unpersönlich. Ihre echte Bank kennt Ihren Namen.");
+          }
+
+          /* Ein Link von unbekannter Adresse ist nie «grün». */
+          if (unknownLink && score < 18) {
+            add(18, "Die Nachricht enthält einen Link. Öffnen Sie Links aus Nachrichten nie – gehen Sie selbst auf die Webseite oder in die App.");
+          }
+          /* Die wichtigsten Warnzeichen zuerst, höchstens drei. */
+          var top = reasons.map(function (r, i) { return { text: r.text, points: r.points, i: i }; })
+            .sort(function (a, b) { return b.points - a.points || a.i - b.i; })
+            .slice(0, 3).map(function (r) { return r.text; });
+          return { score: score, reasons: top, hasUrl: hosts.length > 0, kind: kind };
+        }
+
+        /* ---------- Ergebnis ---------- */
+        var resultEl = document.getElementById("result");
+        var scanningEl = document.getElementById("scanning");
+
+        function esc(str) {
+          return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        }
+        function ampel(level) {
+          return '<span class="ampel-dots" aria-hidden="true">' +
+            '<span class="ampel-dot red' + (level === "danger" ? " active" : "") + '"></span>' +
+            '<span class="ampel-dot yellow' + (level === "warn" ? " active" : "") + '"></span>' +
+            '<span class="ampel-dot green' + (level === "safe" ? " active" : "") + '"></span></span>';
+        }
+        function hideResult() {
+          resultEl.style.display = "none";
+          resultEl.innerHTML = "";
+        }
+        function showNotice(title, text) {
+          resultEl.className = "warn";
+          resultEl.innerHTML = '<div class="verdict" style="color:var(--warn)">' + ampel("warn") + "<span>" + esc(title) + "</span></div>" +
+            '<p class="verdict-sub">' + esc(text) + "</p>";
+          resultEl.style.display = "block";
+          resultEl.focus();
+        }
+
+        var LEVEL_LABEL = { danger: "Betrug erkannt", warn: "Vorsicht", safe: "Unauffällig" };
+
+        function showResult(level, title, sub, reasons, actions, kind) {
+          resultEl.className = level;
+          var color = level === "safe" ? "safe" : level === "warn" ? "warn" : "danger";
+          var html = '<div class="verdict" style="color:var(--' + color + ')">' + ampel(level) + "<span>" + esc(title) + "</span></div>";
+          html += '<p class="verdict-sub">' + esc(sub) + "</p>";
+          if (reasons.length) {
+            html += "<h3>" + (level === "safe" ? "Was geprüft wurde:" : "Diese Warnzeichen haben wir gefunden:") + "</h3><ul>";
+            reasons.forEach(function (r) { html += "<li>" + esc(r) + "</li>"; });
+            html += "</ul>";
+          }
+          html += "<h3>Was Sie jetzt tun können</h3><ul>";
+          actions.forEach(function (a) { html += "<li>" + esc(a) + "</li>"; });
+          html += "</ul>";
+          if (level === "safe") {
+            html += '<p class="limit-note">GuardianAI erkennt nicht jeden Betrug. Wenn Sie die Nachricht nicht erwartet haben, fragen Sie trotzdem kurz nach.</p>';
+          }
+          html += '<div class="share-box">' +
+            "<p><strong>Möchten Sie das Ergebnis mit " + TRUSTED + " teilen?</strong></p>" +
+            '<p class="hint" style="margin-top:0;">' + TRUSTED + " sieht dann nur: " + esc(LEVEL_LABEL[level]) + ", " + esc(kind) + ", Uhrzeit. Nicht den Text.</p>" +
+            '<button type="button" class="big-btn" id="share-btn">Ja, mit ' + TRUSTED + " teilen</button>" +
+            '<p class="hint" id="share-note" style="display:none;" role="status"><strong>Geteilt.</strong> ' + TRUSTED + " sieht jetzt das Ergebnis – ohne den Text Ihrer Nachricht.</p>" +
+            "</div>";
+          html += '<button type="button" class="big-btn secondary" id="new-check-btn">Andere Nachricht prüfen</button>';
+          resultEl.innerHTML = html;
+          resultEl.style.display = "block";
+          resultEl.focus();
+
+          var shareBtn = document.getElementById("share-btn");
+          shareBtn.addEventListener("click", function () {
+            shareBtn.style.display = "none";
+            document.getElementById("share-note").style.display = "block";
+            shareWithFamily(level, kind);
+          });
+          document.getElementById("new-check-btn").addEventListener("click", resetCheck);
+        }
+
+        function resetCheck() {
+          hideResult();
+          input.value = "";
+          answers = [null, null, null];
+          document.querySelectorAll(".q-btn").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
+          preview.style.display = "none";
+          questions.style.display = "none";
+          photoInput.value = "";
+          document.getElementById("pruefen").scrollIntoView({ behavior: "smooth", block: "start" });
+          if (panelFoto.classList.contains("hidden")) input.focus({ preventScroll: true }); else modeFoto.focus({ preventScroll: true });
+        }
+
+        function runWithScan(callback) {
+          hideResult();
+          scanningEl.style.display = "block";
+          window.setTimeout(function () { scanningEl.style.display = "none"; callback(); }, 700);
+        }
+
+        analyzeBtn.addEventListener("click", function () {
+          var raw = input.value.trim();
+          if (!raw) {
+            showNotice("Bitte zuerst eine Nachricht einfügen", "Kopieren Sie den Text der verdächtigen Nachricht in das Feld oben – oder probieren Sie eine Beispiel-Nachricht aus. Dann tippen Sie auf «Jetzt prüfen».");
+            return;
+          }
+          runWithScan(function () {
+            var r = analyze(raw);
+            if (r.score >= 45) {
+              showResult("danger",
+                "Sehr wahrscheinlich Betrug",
+                "Bitte tippen Sie keinen Link an, rufen Sie keine Nummer aus der Nachricht an und geben Sie nirgends Daten ein.",
+                r.reasons,
+                ["Nicht antworten. Nachricht löschen.",
+                 "Haben Sie schon etwas eingegeben oder bezahlt? Rufen Sie sofort Ihre Bank an – die Nummer steht auf Ihrer Karte.",
+                 "Erzählen Sie jemandem aus der Familie davon. Sie haben richtig gehandelt, indem Sie zuerst geprüft haben."],
+                r.kind);
+            } else if (r.score >= 18) {
+              showResult("warn",
+                "Vorsicht – bitte nachfragen",
+                "Diese Nachricht hat Warnzeichen. Das muss kein Betrug sein. Reagieren Sie aber erst, wenn Sie nachgefragt haben.",
+                r.reasons,
+                ["Tippen Sie keinen Link an und antworten Sie noch nicht.",
+                 "Rufen Sie die Firma oder Person selbst an – über eine Nummer, die Sie schon kennen.",
+                 "Oder zeigen Sie die Nachricht jemandem aus Ihrer Familie."],
+                r.kind);
+            } else {
+              showResult("safe",
+                "Keine bekannten Warnzeichen gefunden",
+                "Wir haben keine typischen Betrugs-Merkmale entdeckt.",
+                ["Kein Link zu einer unbekannten Adresse.", "Kein Zeitdruck und keine Drohung erkannt.", "Keine Frage nach Passwort, PIN oder Kartennummer erkannt."],
+                ["Wenn Ihnen etwas komisch vorkommt: Vertrauen Sie Ihrem Gefühl und fragen Sie nach."],
+                r.kind);
+            }
+          });
+        });
+
+        /* ---------- Foto: Selbst-Check ---------- */
+        var photoInput = document.getElementById("photo-input");
+        var preview = document.getElementById("photo-preview");
+        var previewImg = document.getElementById("preview-img");
+        var previewMock = document.getElementById("preview-mock");
+        var questions = document.getElementById("photo-questions");
+        var answers = [null, null, null];
+
+        function openQuestions() {
+          preview.style.display = "block";
+          questions.style.display = "block";
+          hideResult();
+        }
+        photoInput.addEventListener("change", function () {
+          var file = photoInput.files && photoInput.files[0];
+          if (!file) return;
+          previewMock.classList.add("hidden");
+          previewImg.style.display = "block";
+          previewImg.src = URL.createObjectURL(file);
+          openQuestions();
+        });
+        document.getElementById("demo-photo-btn").addEventListener("click", function () {
+          previewImg.style.display = "none";
+          previewImg.removeAttribute("src");
+          previewMock.classList.remove("hidden");
+          openQuestions();
+        });
+
+        document.querySelectorAll(".q-block").forEach(function (block) {
+          var qi = parseInt(block.getAttribute("data-q"), 10);
+          block.querySelectorAll(".q-btn").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              block.querySelectorAll(".q-btn").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
+              btn.setAttribute("aria-pressed", "true");
+              answers[qi] = btn.getAttribute("data-val");
+            });
+          });
+        });
+
+        document.getElementById("photo-analyze-btn").addEventListener("click", function () {
+          var missing = answers.indexOf(null);
+          if (missing !== -1) {
+            showNotice("Bitte beantworten Sie noch Frage " + (missing + 1), "Tippen Sie bei jeder Frage auf eine Antwort. «Weiss nicht» ist auch eine gute Antwort.");
+            return;
+          }
+          var yes = answers.filter(function (a) { return a === "ja"; }).length;
+          var unsure = answers.filter(function (a) { return a === "weiss-nicht"; }).length;
+          runWithScan(function () {
+            var reasons = [];
+            if (answers[0] === "ja") reasons.push("Es werden geheime Daten wie Passwort, PIN oder Kartennummer verlangt – das macht keine echte Bank.");
+            if (answers[1] === "ja") reasons.push("Die Nachricht drängt zur Eile oder droht mit einer Sperrung – ein klassischer Betrugs-Trick.");
+            if (answers[2] === "ja") reasons.push("Sie haben die Nachricht nicht erwartet.");
+            if (unsure) reasons.push("Bei " + (unsure === 1 ? "einer Frage" : unsure + " Fragen") + " waren Sie unsicher. Das ist ein guter Grund, jemanden zu fragen.");
+
+            if (answers[0] === "ja" || yes >= 2) {
+              showResult("danger", "Sehr wahrscheinlich Betrug",
+                "Nach Ihren Antworten hat diese Nachricht deutliche Warnzeichen.",
+                reasons,
+                ["Tippen Sie nichts an und geben Sie keine Daten ein.", "Löschen Sie die Nachricht oder legen Sie den Brief weg.", "Wenn Sie unsicher sind: Rufen Sie die echte Firma über die Nummer auf Ihrer Karte an."],
+                "Foto-Selbst-Check");
+            } else if (yes === 1 || unsure > 0) {
+              showResult("warn", "Vorsicht – bitte nachfragen",
+                "Das muss kein Betrug sein. Reagieren Sie aber erst, wenn Sie nachgefragt haben.",
+                reasons,
+                ["Geben Sie auf keinen Fall Passwort, PIN oder Kartendaten ein.", "Zeigen Sie das Bild jemandem aus Ihrer Familie.", "Rufen Sie den Absender über eine Nummer an, die Sie schon kennen."],
+                "Foto-Selbst-Check");
+            } else {
+              showResult("safe", "Keine bekannten Warnzeichen gefunden",
+                "Nach Ihren Antworten sehen wir keine typischen Warnzeichen.",
+                ["Sie werden nicht nach geheimen Daten gefragt.", "Kein Zeitdruck und keine Drohung.", "Sie haben die Nachricht erwartet."],
+                ["Geben Sie Passwörter und PINs trotzdem nie über Nachrichten oder Briefe weiter."],
+                "Foto-Selbst-Check");
+            }
+          });
+        });
+
+        /* ---------- Teilen mit der Familie ---------- */
+        var feed = document.getElementById("activity-feed");
+        function addFeedItem(title, text) {
+          var li = document.createElement("li");
+          var when = document.createElement("span");
+          when.className = "when";
+          when.textContent = "Gerade eben";
+          var what = document.createElement("span");
+          what.className = "what";
+          var strong = document.createElement("strong");
+          strong.textContent = title;
+          what.appendChild(strong);
+          what.appendChild(document.createTextNode(text));
+          li.appendChild(when);
+          li.appendChild(what);
+          feed.insertBefore(li, feed.firstChild);
+        }
+
+        function shareWithFamily(level, kind) {
+          if (document.getElementById("member-anna").classList.contains("revoked")) return;
+          var label = LEVEL_LABEL[level];
+          addFeedItem(CHECKER + " hat ein Ergebnis geteilt", label + " (" + kind + ").");
+          var status = document.getElementById("anna-status");
+          status.querySelector(".ampel-dots").outerHTML = ampel(level);
+          status.querySelector("strong").textContent = "Letzte geteilte Nachricht: " + ({ danger: "Betrug erkannt", warn: "Vorsicht", safe: "unauffällig" })[level];
+          document.getElementById("anna-meta").textContent = "Gerade eben · " + kind;
+          var praise = document.getElementById("anna-praise");
+          praise.classList.toggle("hidden", level === "safe");
+          document.getElementById("family-alert").style.display = level === "danger" ? "block" : "none";
+        }
+
+        /* ---------- Einwilligung zurückziehen ---------- */
+        document.querySelectorAll(".revoke-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var member = document.getElementById("member-" + btn.getAttribute("data-member"));
+            var name = btn.getAttribute("data-member") === "anna" ? "Anna" : "Peter";
+            member.classList.add("revoked");
+            member.querySelector(".consent-text").textContent = "Sie erhalten keine Ergebnisse mehr von " + name + ". Nur " + name + " selbst kann das Teilen wieder einschalten.";
+            btn.remove();
+            if (name === "Anna") document.getElementById("family-alert").style.display = "none";
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>
