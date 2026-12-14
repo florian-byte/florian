@@ -1,0 +1,46 @@
+# Regeln für Lotse. Als regeln.yaml kopieren und anpassen.
+# Änderungen wirken sofort beim nächsten Seitenaufruf, ohne Neustart.
+
+kunden:
+  - name: Brandt Logistik
+    domains: [brandt-logistik.example]
+    stufe: A
+  - name: Stadtwerke Ost
+    domains: [stadtwerke-ost.example]
+    stufe: A
+  - name: Kanzlei Vogel
+    domains: [kanzlei-vogel.example]
+    stufe: B
+  - name: Müller Bau
+    domains: [mueller-bau.example]
+    stufe: C
+
+stufen:            # Startpriorität (0 Niedrig .. 3 Kritisch) und Antwortfrist in Stunden
+  A: {prioritaet: 2, sla_stunden: 4}
+  B: {prioritaet: 1, sla_stunden: 8}
+  C: {prioritaet: 0, sla_stunden: 24}
+unbekannt: {prioritaet: 1, sla_stunden: 24}
+
+dringend_woerter: [dringend, nicht arbeiten, steht still, ausfall, sofort, produktion]
+vertrieb_woerter: [angebot, preis, lizenzen, kündigung, vertrag]
+ignorieren_absender: [noreply@, no-reply@, mailer-daemon@]
+
+geschaeftszeiten: {tage: [1, 2, 3, 4, 5], von: 8, bis: 17}   # 1 = Montag
+
+bestaetigung: |
+  Guten Tag,
+
+  vielen Dank für Ihre Nachricht. Wir haben Ihr Anliegen erhalten und melden uns {frist}.
+
+  Freundliche Grüße
+  Ihr Support-Team
+
+# Pflichtabschnitte einer Lösungsseite in Confluence (Überschriften, Groß-/Kleinschreibung egal)
+doku_pflicht:
+  Problem: [problem, fehlerbild, symptom, beschreibung]
+  Ursache: [ursache, grund, root cause]
+  Lösung: [lösung, loesung, workaround, behebung]
+  Schritte: [schritte, vorgehen, anleitung, schritt für schritt]
+  Gültig für: [gültig für, gueltig fuer, version, betroffene version]
+  Verantwortlich: [verantwortlich, ansprechpartner, owner, zuständig]
+doku_max_alter_tage: 365

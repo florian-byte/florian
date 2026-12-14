@@ -5,7 +5,7 @@ bestätigt, nach Kunde und Dringlichkeit eingeordnet, als Jira-Ticket mit Lösun
 aus Confluence vorbereitet. Wer das Ticket schließt, **muss** bewerten, ob der Vorschlag
 stimmte, und die echte Lösung eintragen. Daraus lernt das System, und die Doku wird besser.
 
-Der klickbare Prototyp liegt in `index.html` (nur Beispieldaten, keine echten Verbindungen).
+Der klickbare Prototyp liegt in `index.html` (nur Beispieldaten). Die lauffähige Version 1, die echte Daten liest, liegt in `v1/` (Anleitung in `v1/README.md`).
 
 ## Ablauf
 

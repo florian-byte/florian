@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lotse</title>
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--pn:light-dark(#fff,#1f2428);--ink:light-dark(#0d0f11,#eef1f3);--mut:light-dark(#4d5660,#9ba5ae);--ln:light-dark(#c3cad0,#323940);--soft:light-dark(#eef1f3,#272d32);--red:#e8251a;--redt:light-dark(#c01d13,#ff6a5f);--amb:light-dark(#8a5200,#f0b44c);--top:#0d0f11}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h2{font-size:22px}h3{font-size:17px}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+header{background:var(--top);color:#fff}
+header .in{max-width:1240px;margin:auto;padding-block:22px 0;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline}
+header h1{font-size:clamp(32px,5vw,46px);font-weight:700}
+header p{margin:0;color:#b9c2ca;font-size:16px}
+nav{max-width:1240px;margin:auto;display:flex;gap:4px;overflow-x:auto;padding-top:16px}
+nav a{flex:none;color:#c9d0d6;text-decoration:none;padding:12px 16px;border-radius:8px 8px 0 0;font-weight:500;min-height:44px}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,.row:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{max-width:1240px;margin:auto;padding-block:20px 48px}
+.note{color:var(--mut);font-size:14px;margin:0 0 14px}
+.pn{background:var(--pn);border-radius:10px;padding:18px}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
+.list{display:flex;flex-direction:column;gap:2px;background:var(--ln);border-radius:10px;overflow:hidden}
+.row{background:var(--pn);padding:12px 14px;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;border:0;text-align:left;font:inherit;color:inherit;width:100%}
+.row[aria-selected=true]{box-shadow:inset 4px 0 0 var(--red);background:var(--soft)}
+.row b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small,.mut{color:var(--mut);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1;margin-top:4px}
+.chip{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;border:1px solid var(--ln);white-space:nowrap}
+.chip.k,.chip.p3{background:var(--red);border-color:var(--red);color:#fff}
+.chip.p2,.chip.bad{border-color:var(--redt);color:var(--redt)}
+.chip.warn{border-color:var(--amb);color:var(--amb)}
+.chip.ok{background:var(--ink);color:var(--pn);border-color:var(--ink)}
+.mail{white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:12px 14px;margin:12px 0 0;font-size:15px}
+.steps{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding-bottom:10px;border-bottom:1px solid var(--ln)}
+.steps li>span:first-child{color:var(--mut);font-size:14px}
+@media(max-width:500px){.steps li{grid-template-columns:minmax(0,1fr);gap:2px}}
+.sug{border:2px solid var(--ink);border-radius:10px;padding:14px;margin-top:12px}
+.sug.none{border-color:var(--red)}
+.sug ol{margin:6px 0 0;padding-left:22px}
+.conf{display:flex;align-items:center;gap:10px;margin:6px 0}
+.bar{flex:1;height:8px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink)}
+.bar.lo i{background:var(--red)}
+.alt{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mut);padding-top:6px}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:10px 16px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--pn);cursor:pointer}
+button.sec{background:transparent;color:var(--ink)}
+button.red{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+label{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+textarea,input[type=text],input[type=number],select{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--ln);background:var(--pn);color:var(--ink);min-height:44px}
+textarea{min-height:110px;resize:vertical}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{background:transparent;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--pn)}
+.err{color:var(--redt);font-size:14px;margin:6px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px;background:var(--ln);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.kpis div{background:var(--pn);padding:16px}
+.kpis b{display:block;font:700 40px/1 "Inter Tight",sans-serif}
+.kpis b.r{color:var(--redt)}
+.hb{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln);font-size:15px}
+.hb .bar{height:14px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--ln);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:14px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.tog{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--ln);cursor:pointer;font-weight:400;margin:0}
+.tog input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--red)}
+.tog span b{display:block;font-weight:600}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--top);color:#fff;padding:12px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+details summary{cursor:pointer;font-weight:600;padding:8px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.hb{grid-template-columns:minmax(0,1fr) 4em}.hb .bar{grid-column:1/-1;grid-row:2}}
+
+.banner{background:var(--red);color:#fff;padding:10px 16px;border-radius:8px;margin-bottom:14px}
+.banner.info{background:var(--pn);color:var(--ink);border:1px solid var(--ln)}
+header .st{margin-left:auto;color:#b9c2ca;font-size:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header .st button{min-height:36px;padding:6px 12px;background:transparent;color:#fff;border-color:#fff}
+a{color:inherit}
+.src{font-size:14px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="in"><h1>Lotse</h1><p>Mail, Jira und Confluence in einem Ablauf · nur lesend</p>
+    <div class="st"><span id="sync">…</span><button id="syncbtn">Jetzt abrufen</button></div></div>
+  <nav class="scroll" id="nav">
+    <a href="#posteingang">Posteingang</a>
+    <a href="#tickets">Tickets</a>
+    <a href="#doku">Doku-Check</a>
+    <a href="#lernen">Lernen</a>
+    <a href="#einstellungen">Einstellungen</a>
+  </nav>
+</header>
+<main class="band" id="main"><p class="note">Wird geladen …</p></main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PR=['Niedrig','Mittel','Hoch','Kritisch'];
+const VERD={ja:'Ja, genau das',teil:'Teilweise',nein:'Nein, etwas anderes'};
+const st={sel:null,selT:null,status:null};
+const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),3000)};
+async function api(path,opt){const r=await fetch(path,opt);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||('Fehler '+r.status));return d}
+const when=s=>{if(!s)return'';const d=new Date(s);return d.toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};
+const prio=p=>`<span class="chip p${p}">${PR[p]}</span>`;
+const link=(url,txt)=>url&&/^https?:\/\//.test(url)?`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(txt)}</a>`:esc(txt);
+
+function bar(v){return `<div class="conf"><div class="bar ${v<35?'lo':''}"><i style="width:${Math.max(2,v)}%"></i></div><span>${v} %</span></div>`}
+function summaryBlock(z){return `<h3 style="margin-top:20px">Ticket-Entwurf</h3><div class="src">Erstellt von: ${esc(z._quelle||'')}</div>
+  <ul class="steps"><li><span>Titel</span><span><b>${esc(z.titel)}</b></span></li>
+  <li><span>Zusammenfassung</span><span>${esc(z.zusammenfassung)}</span></li>
+  ${z.betroffen?`<li><span>Betroffen</span><span>${esc(z.betroffen)}</span></li>`:''}
+  ${z.fehlercode?`<li><span>Fehlercode</span><span>${esc(z.fehlercode)}</span></li>`:''}
+  <li><span>Nachfragen</span><span>${z.fehlende_angaben&&z.fehlende_angaben.length?esc(z.fehlende_angaben.join(', ')):'Angaben vollständig'}</span></li></ul>`}
+function solutionBlock(v){
+  const l=v.loesung,t=v.treffer,byRef=Object.fromEntries(t.map(h=>[h.ref,h]));
+  const q=(l.quellen||[]).map(r=>byRef[r]).filter(Boolean);
+  const ok=v.doku_ausreichend;
+  return `<div class="sug ${ok?'':'none'}"><div class="src">Lösungsvorschlag · ${esc(l._quelle||'')}${l.sicherheit?' · Sicherheit '+esc(l.sicherheit):''}</div>
+   <h3>${ok?esc(q[0]?q[0].titel:'Vorschlag'):'Keine sichere Lösung in der Doku'}</h3>
+   ${t[0]?bar(t[0].treffer):''}
+   ${l.loesung?`<p style="margin:6px 0">${esc(l.loesung)}</p>`:''}
+   ${l.schritte&&l.schritte.length?'<ol>'+l.schritte.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>':''}
+   ${l.begruendung?`<p class="src">${esc(l.begruendung)}</p>`:''}
+   ${l.doku_luecke?`<p class="err">Doku-Lücke: ${esc(l.doku_luecke)}</p>`:''}
+   ${q.length?`<p class="src">Quellen: ${q.map(h=>link(h.url,h.titel)).join(' · ')}</p>`:''}
+   ${t.slice(0,4).map(h=>`<div class="alt"><span>${link(h.url,h.titel)} <span class="src">${esc(h.art)}${h.gelernt.length?', durch Bewertung gestärkt':''}</span></span><span>${h.treffer} %</span></div>`).join('')}
+  </div>${v.ki_fehler.length?`<p class="err">${v.ki_fehler.map(esc).join('<br>')}</p>`:''}`}
+
+const V={};
+V.posteingang=async()=>{
+  const list=await api('/api/mails');
+  if(!list.length)return `<div class="pn empty">Noch keine Mails. Postfach in den Einstellungen prüfen oder „Jetzt abrufen“.</div>`;
+  if(!list.find(m=>m.id===st.sel))st.sel=list[0].id;
+  const v=await api('/api/mail?id='+encodeURIComponent(st.sel)),m=v.mail,e=v.einordnung;
+  const rows=list.map(x=>`<button class="row" data-mail="${esc(x.id)}" aria-selected="${x.id===st.sel}">
+    <b>${esc(x.subject||'(ohne Betreff)')}</b><small>${when(x.received)}</small>
+    <small style="grid-column:1/-1">${esc(x.einordnung.kunde||x.sender)}</small>
+    <span class="chips">${x.einordnung.weiterleitung==='Support'?prio(x.einordnung.prioritaet):`<span class="chip">${esc(x.einordnung.weiterleitung)}</span>`}
+    ${x.ticket?`<span class="chip ok">${esc(x.ticket.key)}</span>`:''}${x.einordnung.weiterleitung==='Support'&&!x.doku_ausreichend?'<span class="chip bad">Keine Doku</span>':''}</span></button>`).join('');
+  return `<div class="split"><div class="list">${rows}</div>
+  <div class="pn"><h2>${esc(m.subject)}</h2><div class="mut">${esc(m.sender)} · ${when(m.received)}</div>
+   <div class="mail">${esc(m.body)}</div>
+   <h3 style="margin-top:20px">Einordnung nach Regeln</h3>
+   <ul class="steps">
+    <li><span>Kunde</span><span>${e.kunde?`<b>${esc(e.kunde)}</b> · ${esc(e.stufe)}-Kunde · Antwortfrist ${e.sla_stunden} Geschäftsstunden`:'Unbekannt. In regeln.yaml als Kunde eintragen?'}</span></li>
+    <li><span>Priorität</span><span>${prio(e.prioritaet)} ${esc(e.gruende.join(', '))}</span></li>
+    <li><span>Weiterleitung</span><span>${esc(e.weiterleitung)}</span></li>
+    <li><span>Antwort bis</span><span>${when(e.frist)}${e.ausserhalb_geschaeftszeit?' (eingegangen außerhalb der Geschäftszeit)':''}</span></li>
+    <li><span>Jira</span><span>${v.ticket?link(v.ticket.url,v.ticket.key)+' gefunden':'Noch kein Ticket gefunden'}</span></li>
+    <li><span>Bestätigung</span><span>Entwurf, wird in Version 1 nicht gesendet<details><summary>Text ansehen</summary><div class="mail" style="margin:0">${esc(e.bestaetigung_entwurf)}</div><div class="acts"><button class="sec" data-copy="bestaetigung">Text kopieren</button></div></details></span></li>
+   </ul>
+   ${e.weiterleitung==='Support'?summaryBlock(v.zusammenfassung)+solutionBlock(v)+`<div class="acts"><button class="sec" data-analyse="mail">KI-Analyse ${v.loesung._quelle&&!v.loesung._quelle.includes('ohne KI')?'wiederholen':'starten'}</button></div>`:''}
+   <details style="margin-top:12px"><summary>Was die KI von dieser Mail sieht</summary><div class="mail">${esc(v.an_ki_gesendet)}</div></details>
+  </div></div>`;
+};
+
+V.tickets=async()=>{
+  const list=await api('/api/tickets');
+  if(!list.length)return `<div class="pn empty">Keine offenen oder unbewerteten Tickets.</div>`;
+  if(!list.find(t=>t.key===st.selT))st.selT=list[0].key;
+  const v=await api('/api/ticket?key='+encodeURIComponent(st.selT)),t=v.ticket,fb=v.bewertung;
+  const rows=list.map(x=>`<button class="row" data-t="${esc(x.key)}" aria-selected="${x.key===st.selT}"><b>${esc(x.summary)}</b><small>${esc(x.key)}</small>
+   <span class="chips"><span class="chip">${esc(x.status)}</span>${x.done&&!x.bewertung?'<span class="chip bad">Bewertung fehlt</span>':''}${x.priority?`<span class="chip">${esc(x.priority)}</span>`:''}</span></button>`).join('');
+  let form='';
+  if(fb)form=`<div class="sug"><h3>Bewertet: ${VERD[fb.verdict]}</h3><p>${esc(fb.solution)}</p><p class="src">${esc(fb.author)} · ${when(fb.created)}</p></div>`;
+  else{
+    const src=await api('/api/quellen');
+    form=`<h3 style="margin-top:22px">${t.done?'Bewertung nachtragen':'Bewerten, sobald gelöst'}</h3>
+    <label>War der Vorschlag die Lösung?</label>
+    <div class="seg" id="vd">${['ja','teil','nein'].map(k=>`<button class="sec" data-v="${k}" aria-pressed="false">${VERD[k]}</button>`).join('')}</div>
+    <div id="realw" hidden><label for="real">Welche Quelle hätte gepasst?</label><select id="real"><option value="neu">Keine, neue Doku-Seite nötig</option>${src.map(s=>`<option value="${esc(s.ref)}">${esc(s.titel)}</option>`).join('')}</select></div>
+    <label for="sol">Was war die tatsächliche Lösung? (Pflicht)</label>
+    <textarea id="sol" placeholder="Kurz beschreiben, was geholfen hat."></textarea>
+    <label for="who">Ihr Name</label><input type="text" id="who" autocomplete="name">
+    <p class="err" id="solerr">Bewertung wählen und mindestens 20 Zeichen Lösung eintragen.</p>
+    <div class="acts"><button class="red" id="save" disabled>Bewertung speichern</button></div>`;
+  }
+  return `<div class="split"><div class="list">${rows}</div>
+  <div class="pn"><div class="mut">${link(t.url,t.key)} · ${esc(t.status)}${t.reporter?' · gemeldet von '+esc(t.reporter):''}</div><h2>${esc(t.summary)}</h2>
+   <div class="mail">${esc(t.description||'(keine Beschreibung)')}</div>
+   ${solutionBlock(v)}
+   <div class="acts"><button class="sec" data-analyse="issue">KI-Analyse ${v.loesung._quelle&&!v.loesung._quelle.includes('ohne KI')?'wiederholen':'starten'}</button></div>
+   ${form}</div></div>`;
+};
+
+V.doku=async()=>{
+  const d=await api('/api/doku'),p=d.seiten,full=p.filter(x=>!x.fehlt.length&&!x.veraltet).length;
+  return `<div class="kpis"><div><b>${full} von ${p.length}</b>Seiten vollständig</div><div><b class="r">${p.length-full}</b>Seiten mit Lücken</div><div><b>${d.luecken.length}</b>Anfragen ohne passende Doku</div><div><b>${d.aus_bewertungen.length}</b>Korrekturen aus Bewertungen</div></div>
+  <div class="pn"><h2>Lösungsseiten</h2><p class="note" style="margin-top:6px">Pflichtabschnitte und maximales Alter stehen in regeln.yaml.</p>
+  ${p.length?`<div class="scroll"><table class="stack"><thead><tr><th>Seite</th><th>Vollständig</th><th>Fehlt</th><th>Hinweise</th></tr></thead><tbody>
+  ${p.map(r=>`<tr><td><b>${link(r.url,r.titel)}</b><br><span class="mut">geändert ${when(r.geaendert)}</span></td><td><div style="min-width:120px">${bar(r.vollstaendig)}</div></td>
+   <td>${r.fehlt.length?r.fehlt.map(x=>`<span class="chip bad">${esc(x)}</span>`).join(' '):'<span class="chip ok">nichts</span>'}</td>
+   <td>${r.veraltet?`<span class="chip warn">${r.alter_tage} Tage alt</span>`:'<span class="mut">–</span>'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">Keine Seiten gelesen.</p>'}</div>
+  <div class="g2" style="margin-top:16px"><div class="pn"><h2>Anfragen ohne passende Doku</h2>
+   ${d.luecken.length?d.luecken.map(g=>`<p><b>${esc(g.titel)}</b><br><span class="mut">${g.art==='mail'?'Mail':'Ticket '+esc(g.ref)} · bester Treffer ${g.treffer} %</span>${g.luecke?`<br>${esc(g.luecke)}`:''}</p>`).join(''):'<p class="mut">Keine.</p>'}</div>
+  <div class="pn"><h2>Korrekturen aus Bewertungen</h2><p class="note" style="margin-top:6px">Hier steht, was in die Doku gehört.</p>
+   ${d.aus_bewertungen.length?d.aus_bewertungen.map(f=>`<p><b>${esc(f.issue_key)} ${esc(f.summary)}</b> <span class="chip ${f.verdict==='nein'?'bad':'warn'}">${VERD[f.verdict]}</span><br>${esc(f.solution)}${f.real_ref==='neu'?'<br><span class="err">Neue Doku-Seite nötig</span>':''}</p>`).join(''):'<p class="mut">Noch keine.</p>'}</div></div>`;
+};
+
+V.lernen=async()=>{
+  const s=await api('/api/lernen');
+  return `<div class="kpis"><div><b>${s.quote==null?'–':s.quote+' %'}</b>Vorschläge waren richtig</div><div><b>${s.bewertet}</b>bewertete Tickets</div><div><b>${s.teil}</b>teilweise richtig</div><div><b class="r">${s.bewertung_fehlt.length}</b>gelöst, Bewertung fehlt</div></div>
+  <div class="g2"><div class="pn"><h2>Trefferquote je Quelle</h2>
+   ${s.je_quelle.length?s.je_quelle.map(x=>`<div class="hb"><span>${esc(x.titel)}</span><div class="bar ${x.ja/x.gesamt<.5?'lo':''}"><i style="width:${Math.round(100*x.ja/x.gesamt)}%"></i></div><span>${x.ja} von ${x.gesamt}</span></div>`).join(''):'<p class="mut">Noch keine Bewertungen.</p>'}</div>
+  <div class="pn"><h2>Gelöst, aber nicht bewertet</h2>
+   ${s.bewertung_fehlt.length?s.bewertung_fehlt.slice(0,12).map(i=>`<p><button class="sec" data-go="${esc(i.key)}">${esc(i.key)}</button> ${esc(i.summary)}</p>`).join(''):'<p class="mut">Alles bewertet.</p>'}</div></div>
+  <div class="pn" style="margin-top:16px"><h2>Letzte Bewertungen</h2><div class="acts" style="margin-top:0"><a class="btn sec" href="/api/bewertungen.csv" style="text-decoration:none;background:transparent;color:var(--ink)">Als CSV exportieren</a></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Ticket</th><th>Bewertung</th><th>Lösung laut Bearbeiter</th><th>Von</th></tr></thead><tbody>
+  ${s.letzte.map(f=>`<tr><td><b>${esc(f.issue_key)}</b> ${esc(f.summary||'')}</td><td><span class="chip ${f.verdict==='ja'?'ok':f.verdict==='nein'?'bad':'warn'}">${VERD[f.verdict]}</span></td><td>${esc(f.solution)}</td><td>${esc(f.author)}</td></tr>`).join('')}</tbody></table></div></div>`;
+};
+
+V.einstellungen=async()=>{
+  const s=st.status=await api('/api/status');
+  return `<div class="g2"><div class="pn"><h2>Verbindungen</h2><ul class="steps">
+    <li><span>Confluence</span><span>${esc(s.verbindungen.confluence)}</span></li>
+    <li><span>Jira</span><span>${esc(s.verbindungen.jira)}</span></li>
+    <li><span>Postfach</span><span>${esc(s.verbindungen.postfach)}</span></li>
+    <li><span>Abruf</span><span>alle ${s.sync_minuten} Minuten, zuletzt ${when(s.letzte_sync)||'noch nie'}</span></li></ul>
+    ${s.fehler.length?`<p class="err">${s.fehler.map(esc).join('<br>')}</p>`:''}
+    <p class="note" style="margin-top:12px">Geändert wird in der Datei .env auf dem Server, nicht hier. Zugangsdaten werden nie angezeigt.</p></div>
+  <div class="pn"><h2>KI und Datenschutz</h2><ul class="steps">
+    <li><span>Zusammenfassen</span><span>${esc(s.ki.zusammenfassen)}</span></li>
+    <li><span>Lösung suchen</span><span>${esc(s.ki.loesung)}</span></li>
+    <li><span>Maskieren</span><span>${s.maskieren?'An: Namen, Mail-Adressen und Telefonnummern werden ersetzt':'Aus'}</span></li>
+    <li><span>Vorab-Analyse</span><span>${s.vorab?'An: neue Mails und offene Tickets werden beim Abruf analysiert':'Aus: nur auf Knopfdruck'}</span></li>
+    <li><span>Schreibrechte</span><span>Keine. Version 1 liest nur und sendet nichts.</span></li></ul></div></div>`;
+};
+
+const VIEWS=Object.keys(V);
+let verdict=null;
+async function render(){
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'posteingang';
+  document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
+  try{
+    const html=await V[v]();
+    const s=st.status||await api('/api/status');st.status=s;
+    $('#main').innerHTML=(s.demo?'<div class="banner info">Demo-Modus mit Beispieldaten. Für echte Daten LOTSE_DEMO=0 und Zugänge in .env setzen.</div>':'')+(s.fehler.length?`<div class="banner">${s.fehler.map(esc).join('<br>')}</div>`:'')+html;
+    $('#sync').textContent=s.letzte_sync?'Abgerufen '+when(s.letzte_sync):'Noch nicht abgerufen';
+  }catch(e){$('#main').innerHTML=`<div class="banner">${esc(e.message)}</div>`}
+  if(v==='tickets')bindForm();
+}
+function bindForm(){
+  const sol=$('#sol');if(!sol)return;verdict=null;
+  try{$('#who').value=localStorage.getItem('lotse-name')||''}catch(e){}
+  const upd=()=>{const ok=verdict&&sol.value.trim().length>=20;$('#save').disabled=!ok;$('#solerr').hidden=!!ok;$('#realw').hidden=verdict!=='nein'};
+  sol.addEventListener('input',upd);upd();
+  $('#vd').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;verdict=b.dataset.v;document.querySelectorAll('#vd [data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));upd()});
+}
+document.addEventListener('click',async e=>{
+  const g=e.target.closest('[data-mail],[data-t],[data-go],[data-analyse],[data-copy],#save,#syncbtn');if(!g)return;
+  if(g.dataset.mail){st.sel=g.dataset.mail;render();return}
+  if(g.dataset.t){st.selT=g.dataset.t;render();return}
+  if(g.dataset.go){st.selT=g.dataset.go;location.hash='tickets';return}
+  if(g.dataset.copy){const t=g.closest('details').querySelector('.mail').textContent;try{await navigator.clipboard.writeText(t);toast('Kopiert.')}catch(err){toast('Kopieren nicht möglich, bitte markieren.')}return}
+  if(g.dataset.analyse){g.disabled=true;g.textContent='KI arbeitet …';const art=g.dataset.analyse,ref=art==='mail'?st.sel:st.selT;
+    try{await api(`/api/analyse?art=${art}&ref=${encodeURIComponent(ref)}`,{method:'POST'});toast('Analyse fertig.')}catch(err){toast(err.message)}render();return}
+  if(g.id==='syncbtn'){g.disabled=true;try{const r=await api('/api/sync',{method:'POST'});st.status=null;toast(r.laeuft_bereits?'Abruf läuft bereits.':`${r.mails_neu} neue Mails, ${r.tickets} Tickets, ${r.seiten} Seiten.`)}catch(err){toast(err.message)}g.disabled=false;render();return}
+  if(g.id==='save'){const who=$('#who').value.trim();try{localStorage.setItem('lotse-name',who)}catch(err){}
+    try{await api('/api/bewertung',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({issue_key:st.selT,verdict,solution:$('#sol').value,real_ref:verdict==='nein'?$('#real').value:null,author:who})});toast('Gespeichert. Lotse lernt daraus.')}catch(err){toast(err.message)}render()}
+});
+addEventListener('hashchange',render);
+render();
+}
+</script>
+</body>
+</html>
